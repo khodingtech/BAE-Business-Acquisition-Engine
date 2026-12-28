@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>SALT • Lead review trial</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f5ef;color:#162f2a;font:16px/1.45 "Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+header{background:#123c35;color:white}
+nav,main,footer{width:min(92%,800px);margin:auto}
+nav,.line,.actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+nav{padding:17px 0;font-size:14px}
+nav b{letter-spacing:4px;font-size:21px}
+nav i{color:#b6eb82;font-style:normal}
+main{margin-top:clamp(16px,4vh,40px);padding:clamp(16px,4vw,34px);background:white;border:1px solid #d9dfd8;border-radius:16px}
+h1{margin:10px 0;font-size:clamp(25px,4.4vw,40px);line-height:1.14;letter-spacing:-.035em}
+h2{font-size:18px;margin:20px 0 8px}
+p{margin:9px 0 15px;color:#405951}
+small,footer{font-size:14px;color:#486059}
+footer{padding:18px 0 28px}
+strong,.tag{color:#11684f}
+.tag{font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase}
+.panel{padding:14px 16px;border-radius:9px;background:#eaf5e2;margin:14px 0}
+.panel b{font-size:23px}
+.warn{background:#fff2db;color:#6b4307}
+button{border-radius:8px;padding:13px 19px;font:inherit;font-weight:600;cursor:pointer;background:#10594a;color:white;border:1px solid #10594a}
+button:hover{background:#083831}
+button.alt{background:white;color:#125441}
+button.alt:hover{background:#e9f5ed}
+button:focus-visible{outline:3px solid #dc932d;outline-offset:3px}
+table{border-collapse:collapse;width:100%;margin:9px 0 15px;font-size:15px}
+td,th{padding:7px 4px;border-bottom:1px solid #e2e7e1;text-align:right}
+td:first-child,th:first-child{text-align:left}
+th{font-weight:600;color:#51635b;font-size:13px}
+.actions{justify-content:flex-start;margin-top:18px}
+ol{padding-left:22px}
+li{padding:4px 0}
+details{margin-top:16px}
+summary{cursor:pointer;font-weight:600}
+@media(max-width:480px){td,th{padding:6px 2px;font-size:13px}.actions button{flex:1;font-size:14px;padding:12px 6px}.panel b{font-size:20px}nav{font-size:12px}}
+@media(max-height:800px){
+ nav{padding:9px 0} main{margin-top:10px;padding:16px 20px} h1{font-size:27px;margin:6px 0}
+ .panel{padding:9px 12px;margin:8px 0} td,th{padding:5px 3px} table{margin:8px 0}
+ .actions{margin-top:10px} button{padding:10px 15px}
+}
+</style>
+<header><nav><b>SALT<i>.</i></b><span>Business Acquisition Engine &nbsp; / &nbsp; Lead review</span></nav></header>
+<main id="view" tabindex="-1" style="outline:none"></main>
+<footer>Khoding Technologies &nbsp; · &nbsp; Fictional data only &nbsp; · &nbsp; Offline trial</footer>
+<script>
+"use strict";
+const data=%%TRIAL%%;
+const view=document.querySelector('#view'), answers=[];
+const money=c=>'R'+(c/100).toFixed(2).replace(/\B(?=(\d{3})+\.)/g,' ');
+const label=a=>a?'With SALT':'Manual';
+let start, active=false;
+function show(html){
+ view.innerHTML=html;
+ view.focus({preventScroll:true});
+ window.scrollTo(0,0);
+}
+function benchmark(){
+ return '<h2>Calculation time on this computer</h2><table><thead><tr><th>Leads</th><th>Original</th><th>With check</th><th>Extra</th></tr></thead><tbody>'+
+ data.calculations.map(r=>'<tr><td>'+r.rows.toLocaleString('en-ZA')+'</td><td>'+r.original_ms.toFixed(3)+' ms</td><td>'+r.with_check_ms.toFixed(3)+' ms</td><td>'+(r.with_check_ms-r.original_ms).toFixed(3)+' ms</td></tr>').join('')+
+ '</tbody></table><small>Median of 11 runs with each method. These timings cover the lead totals and optional verification. Database queries, browser time and human decisions are excluded.</small>';
+}
+function intro(){
+ show('<div class="tag">SALT '+data.version+' &nbsp; / &nbsp; 4 short rounds</div><h1>Can you trust the total?</h1>'+
+ '<p>Check four fictional sales reports. Compare how quickly and accurately you spot mistakes on your own and with SALT.</p>'+
+ '<div class="panel"><b>Count only eligible amounts.</b><br>For example, R600 eligible and R250 excluded gives a total of R600.</div>'+
+ '<ol><li>Choose whether each displayed total is correct. Use a calculator if you like.</li><li>Two rounds include SALT’s independent check. Each timer starts when the amounts appear and ends with your choice.</li><li>Keep this tab open. Save your results at the end. Reloading clears your answers.</li></ol>'+
+ '<button id="go">Start review</button><details><summary>View the computer benchmark</summary>'+benchmark()+'</details>');
+ document.querySelector('#go').onclick=round;
+}
+function round(){
+ const i=answers.length, c=data.cases[i], agree=c.status==='matched';
+ show('<div class="line"><span class="tag">Round '+(i+1)+' of 4</span><b>'+label(c.assisted)+'</b></div>'+
+ '<h1>Is the reported total correct?</h1>'+
+ '<div class="line panel"><span>Reported eligible value</span><b id="claimed">'+money(c.claimed)+'</b></div>'+
+ '<table><thead><tr><th>Lead</th><th>Include?</th><th>Estimate</th></tr></thead><tbody>'+
+ c.rows.map((r,n)=>'<tr><td>Lead '+(n+1)+'</td><td>'+(r.eligible_value?'<strong>Yes</strong>':'No')+'</td><td>'+money(r.value)+'</td></tr>').join('')+'</tbody></table>'+
+ (c.assisted?'<div id="hint" class="panel '+(agree?'':'warn')+'">'+(agree?'SALT confirms the total.':'SALT found a different total.')+'</div>':'<p>Only add estimates marked <strong>Yes</strong>.</p>')+
+ '<div class="actions"><button id="yes">Correct total</button><button id="no" class="alt">Wrong total</button></div>');
+ document.querySelector('#yes').onclick=()=>record(true);
+ document.querySelector('#no').onclick=()=>record(false);
+ start=performance.now();active=true;
+}
+function record(choice){
+ if(!active)return;
+ active=false;
+ const ms=Math.round(performance.now()-start), c=data.cases[answers.length];
+ answers.push({method:label(c.assisted),decision_ms:ms,correct:choice===(c.claimed===c.actual),
+   reported_cents:c.claimed,actual_cents:c.actual,accepted:choice});
+ if(answers.length===4){finish();return;}
+ show('<span class="tag">Round '+answers.length+' saved</span><h1>Ready for the next report?</h1>'+
+ '<p>The timer is paused. You will see all four results at the end.</p><button id="go">Start next round</button>');
+ document.querySelector('#go').onclick=round;
+}
+function finish(){
+ const summary=[false,true].map(mode=>{
+   const group=answers.filter(a=>a.method===label(mode));
+   return {method:label(mode),correct:group.filter(a=>a.correct).length,seconds:group.reduce((n,a)=>n+a.decision_ms,0)/1000};
+ });
+ const delta=summary[0].seconds-summary[1].seconds;
+ const message=summary[1].correct<summary[0].correct?'Accuracy fell with SALT. Review the missed totals before judging speed.':
+   Math.abs(delta)<0.1?'Decision times were about the same.':
+   'You spent '+Math.abs(delta).toFixed(1)+' seconds '+(delta>0?'less':'more')+' with SALT across two reports.';
+ show('<span class="tag">Review complete &nbsp; / &nbsp; 4 of 4</span><h1>Your results</h1>'+
+ '<table><thead><tr><th>Method</th><th>Correct</th><th>Decision time</th></tr></thead><tbody>'+
+ summary.map(s=>'<tr><td>'+s.method+'</td><td>'+s.correct+' / 2</td><td>'+s.seconds.toFixed(1)+' s</td></tr>').join('')+'</tbody></table>'+
+ '<div class="panel">'+message+'</div>'+
+ '<p>The SALT checks ran before the trial. The times above measure your decisions only. Four examples cannot predict savings at work. Run the launcher again for fresh cases.</p>'+
+ '<button id="save">Save results (.json)</button>'+
+ '<details><summary>Check each answer</summary><table><tr><th>Round</th><th>Reported</th><th>Actual</th><th>Decision</th></tr>'+
+ answers.map((a,n)=>'<tr><td>'+(n+1)+'</td><td>'+money(a.reported_cents)+'</td><td>'+money(a.actual_cents)+'</td><td>'+(a.correct?'Correct':'Missed')+'</td></tr>').join('')+'</table></details>'+benchmark());
+ document.querySelector('#save').onclick=()=>{
+   const report={synthetic:true,salt:data.version,python:data.python,calculations:data.calculations,
+     decisions:answers,summary};
+   const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));
+   const link=document.createElement('a');link.href=url;link.download='SALT-review-'+Date.now()+'.json';link.click();
+   setTimeout(()=>URL.revokeObjectURL(url),5000);
+ };
+}
+intro();
+</script>
+</html>

@@ -32,6 +32,13 @@ jobs:
           Expand-Archive -LiteralPath $zip -DestinationPath $folder
           $kit = Join-Path $folder 'SALT-2.0.0-Windows'
           ./scripts/start-salt.ps1 -SaltRoot $kit -CheckOnly
+      - name: Exercise the portable lead review trial offline
+        shell: pwsh
+        run: |
+          $kit = Join-Path $env:RUNNER_TEMP 'SALT pilot/SALT-2.0.0-Windows'
+          $output = Join-Path $env:RUNNER_TEMP 'SALT-Lead-Trial.zip'
+          & .\.venv\Scripts\python.exe tests/check_salt_trial.py $kit $output
+          if ($LASTEXITCODE) { throw 'Offline trial failed' }
       - name: Check SALT against the queue and exercise the browser
         shell: pwsh
         run: |

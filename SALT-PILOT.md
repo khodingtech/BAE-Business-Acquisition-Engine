@@ -71,3 +71,32 @@ construction, excluding HTTP, browser rendering and application startup.
 The two additional timings use stage data in memory and measure aggregation
 only. Neither test predicts a specific laptop's speed. Extra verification
 adds work. Keep it on demand until a real operator confirms its usefulness.
+
+## Measure a review on your own computer
+
+The portable trial needs Python 3.10+ with SQLite. It bundles SALT and the
+same lead calculations used by the pilot. There is no DB, package installation
+or internet requirement for this exercise. It does not measure the full BAE
+application. Run this command in the repository root to build a fresh ZIP
+from the extracted, checksum-verified Windows kit.
+
+~~~powershell
+python scripts/build_salt_trial.py ..\SALT-2.0.0-Windows SALT-Lead-Trial.zip
+~~~
+
+1. Extract the ZIP and double-click **Start-Trial.cmd**. It writes a new local
+   HTML file. Open that file if your browser does not start automatically.
+2. Check the reported eligible amount in each of four fictional queues.
+   Two show the SALT result. Two ask you to decide on your own. Each method
+   includes one wrong and one correct amount. The first method varies.
+3. Select **Save results** before closing the tab. The JSON contains versions,
+   calculation timings and decisions with fictional amounts. It stays local.
+4. Read accuracy first. If accuracy holds, compare seconds spent on the two
+   tasks with each method. The separate timing table compares the original
+   totals with the same totals plus verification at 100 and 10,000 rows.
+   All checks are computed before the decision clock starts.
+
+Repeat from the launcher for new records. An interrupted run, an easier set
+of numbers or familiarity with the exercise may change your result. Use this
+as an initial usability check. It cannot establish customer demand or a
+revenue benefit.
