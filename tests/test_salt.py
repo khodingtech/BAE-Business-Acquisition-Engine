@@ -1,5 +1,6 @@
 """The ordinary suite needs no SALT installation. The pilot run uses the real engine."""
 import csv
+import random
 from importlib.util import find_spec
 from pathlib import Path
 import unittest
@@ -74,6 +75,29 @@ class PilotTests(unittest.TestCase):
             self.assertEqual(result["eligible"], 2)
             self.assertEqual(sum(x["count"] for x in result["groups"]), 54)
             self.assertEqual(verify(rows, STATES, dict(totals, priority=52))["status"], "mismatch")
+
+        def test_stage_breakdown_across_page_boundaries(self):
+            rng = random.Random(1206)
+            for size in (1, 2, 49, 50, 51, 100, 101, 250, 1000, 10000):
+                for trial in range(20):
+                    with self.subTest(size=size, trial=trial):
+                        rows, expected = [], {}
+                        for _ in range(size):
+                            stage = rng.choice(STATES)
+                            eligible = stage == "F" and bool(rng.randrange(3))
+                            amount = (rng.choice([0, 1, 1234567, rng.randint(10, 500000000)])
+                                      if eligible else rng.choice([None, 0, 99999]))
+                            rows.append(lead(stage, amount, eligible))
+                            group = expected.setdefault(stage, [0, 0, 0])
+                            group[0] += 1
+                            if eligible:
+                                group[1] += 1
+                                group[2] += amount
+                        result = verify(rows, STATES, native_totals(rows, STATES))
+                        self.assertEqual(result["status"], "matched")
+                        actual = {g["state"]: [g["count"], g["eligible"], g["pipeline"]]
+                                  for g in result["groups"]}
+                        self.assertEqual(actual, expected)
 
         def test_browser_precision_guard(self):
             rows = [lead(value=2**52), lead(value=2**52)]

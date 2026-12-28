@@ -9,15 +9,16 @@ does not contact businesses, change scores or approve outreach.
 1. Use a fresh copy of this branch. Follow INSTALLATION.md to install BAE in
    its own folder. Initial BAE package downloads need internet. Close any
    existing BAE server before starting the pilot.
-2. Put the extracted SALT Integration kit in a sibling folder named
-   SALT-Integration, with src directly under it. You can also use a trusted
-   SALT checkout at commit 4a0eb117884bca4c75446e69ebb5ffafca5d18ec.
-   Both use the services.12 runtime. No pip install or cloud account is
-   required for this integration.
+2. Download [SALT-2.0.0-Windows.zip](https://github.com/khodingtech/SALT/releases/download/v2.0.0/SALT-2.0.0-Windows.zip).
+   Use `Get-FileHash .\SALT-2.0.0-Windows.zip` in the download folder and
+   compare the SHA-256 value with [SHA256SUMS](https://github.com/khodingtech/SALT/releases/download/v2.0.0/SHA256SUMS).
+   Extract the ZIP beside the BAE folder. Check that
+   `SALT-2.0.0-Windows` contains `src` directly inside it.
+   No separate SALT installation or cloud account is required.
 3. In PowerShell at the BAE root, run the following command.
 
 ~~~powershell
-.\scripts\start-salt.ps1 -SaltRoot ..\SALT-Integration
+.\scripts\start-salt.ps1 -SaltRoot ..\SALT-2.0.0-Windows
 ~~~
 
 4. Open http://127.0.0.1:8000, create a test account and select Lead
@@ -56,9 +57,12 @@ separately. Save and export actions cannot be combined with verification.
 Run the following from a fresh PowerShell session in the development folder.
 
 ~~~powershell
-$env:PYTHONPATH = (Resolve-Path ..\SALT-Integration\src).Path
-.\.venv\Scripts\python.exe -m scripts.salt_benchmark
+.\scripts\start-salt.ps1 -SaltRoot ..\SALT-2.0.0-Windows -CheckOnly
 ~~~
+
+The launcher checks that Python loaded SALT 2.0.0 from the chosen folder
+before creating any database. With `-CheckOnly` it exits after the benchmarks
+without starting a server or keeping a pilot database.
 
 The queue benchmark uses a new temporary migrated database, compares output
 before and after the check, then measures the median of 11 warmed calls per
