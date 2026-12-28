@@ -70,3 +70,9 @@ The existing owner signs in with the employee field blank. Open Sales CRM to ass
 Open Document Studio → Branding as the owner. Configure only verified public information. In New document select a business and format, generate a draft, edit and preview a new version, then request review. Use the Vault for version history and PDF, printable HTML or text. Only record actual authorised delivery. No email, messaging, signature or payment service is connected.
 
 See the [operator guide](USER_GUIDE.md), [security boundaries](SECURITY.md), [document backup](DATABASE.md) and [candidate validation procedure](docs/REAL_VALIDATION.md). Use the dedicated studio for commercial versions. Earlier business-profile documents remain separate.
+
+## SALT integration pilot
+
+[Verify the Opportunity queue with SALT](SALT-PILOT.md) in a separate
+100-business test database. This optional check leaves the standard launcher,
+database format and acquisition decisions unchanged.

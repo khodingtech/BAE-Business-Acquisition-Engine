@@ -939,6 +939,16 @@ def test_lead_ready_segment_and_brief(qualified):
     )
     q = post("leads/queue", filters=f, save="target")
     assert q["total"] == q["ready"] == 1 and q["pipeline"] == 900000
+    assert "salt" not in q
+    checked = post("leads/queue", filters=f, salt_check=True)
+    result = checked.pop("salt")
+    assert checked == q
+    from importlib.util import find_spec
+    if find_spec("salt_runtime"):
+        assert result["status"] == "matched" and result["eligible"] == 1
+        assert result["groups"] == [dict(state=f["state"], count=1, eligible=1, pipeline=900000)]
+    else:
+        assert result["status"] == "unavailable"
     assert post("leads/queue", filters=dict(f, value=9001))["total"] == 0
     csv = client.post("/api/leads/queue", json=dict(export=True, filters=f)).text
     assert "900000" in csv and "Public fixture" not in csv and "Synthetic" not in csv
@@ -1644,3 +1654,14 @@ def test_studio_reminder_cancel(business_record):
     studio("edit", doc=n, version=1, body="Revised")
     assert not read_sales("tasks")
     assert read_sales("tasks?history=true")[0]["state"] == "CANCELLED"
+
+def test_pilot_requires_session():
+    assert client.post("/api/leads/queue", json=dict(salt_check=True)).status_code == 401
+
+
+def test_pilot_empty_and_no_mixed_actions(signed_in):
+    assert post("leads/queue", salt_check=True)["salt"]["status"] == "empty"
+    for extra in [dict(save="No change"), dict(export=True)]:
+        r = client.post("/api/leads/queue", json=dict(salt_check=True, **extra))
+        assert r.status_code == 400
+    assert not post("leads/queue")["segments"]

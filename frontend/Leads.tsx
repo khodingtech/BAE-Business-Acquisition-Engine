@@ -307,6 +307,43 @@ function Builder({
     </section>
   );
 }
+function SaltResult({ result, total }: { result: Row; total: number }) {
+  const messages: Record<string, string> = {
+    empty: "No matching leads to check. Try another filter.",
+    unavailable: "SALT is unavailable. See the optional setup in SALT-PILOT.md.",
+    mismatch: "Totals differ. Review your filters and estimates before using this report.",
+    failed: "The SALT check could not finish. Check local storage and your installation.",
+    out_of_range: "This total is too large to display exactly. Narrow the filters.",
+  };
+  if (result.status !== "matched")
+    return (
+      <p role="alert">
+        {messages[result.status] || messages.failed} The original queue remains available.
+      </p>
+    );
+  return (
+    <div className="salt-result" role="status">
+      <strong>SALT verified all {total} matching leads</strong>
+      <p>
+        Both calculations agree on the lead count, high priority, proposal review
+        and estimated pipeline. {result.eligible} estimates included · {result.elapsed_ms} ms
+        for the extra check.
+      </p>
+      <div className="overflow-x-auto">
+        <table>
+          <caption>Current stage breakdown</caption>
+          <thead><tr><th>Stage</th><th>Leads</th><th>Eligible</th><th>Estimate</th></tr></thead>
+          <tbody>{result.groups.map((g: Row) => (
+            <tr key={g.state}><td>{g.state}</td><td>{g.count}</td><td>{g.eligible}</td>
+              <td>{zar(g.pipeline)}</td></tr>
+          ))}</tbody>
+        </table>
+      </div>
+      <small>Estimates are potential contract values. Payments are tracked separately.</small>
+    </div>
+  );
+}
+
 export default function Leads({
   api,
   token,
@@ -344,11 +381,12 @@ export default function Leads({
     f = filters,
     o = offset,
     save = "",
+    saltCheck = false,
   ) {
     if (!c || t === "Catalogue" || t === "Scoring")
       config(await call("config"));
     if (t === "Queue") {
-      queue(await call("queue", { filters: f, offset: o, save }));
+      queue(await call("queue", { filters: f, offset: o, save, salt_check: saltCheck }));
       filter(f);
       page(o);
     }
@@ -475,7 +513,11 @@ export default function Leads({
                     Clear
                   </button>
                   <button onClick={() => download()}>Export segment CSV</button>
+                  <button onClick={() => run(() => load("Queue", undefined, filters, offset, "", true))}>
+                    Verify totals with SALT
+                  </button>
                 </div>
+                {q.salt && <SaltResult result={q.salt} total={q.total} />}
                 <details>
                   <summary>Saved segments</summary>
                   {Object.entries(q.segments).map(([k, v]) => (

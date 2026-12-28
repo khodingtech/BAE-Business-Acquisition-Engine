@@ -10,6 +10,7 @@ from pydantic import Field, model_validator
 
 from backend.db import engine, rows
 from intelligence.briefing import briefing, leads
+from intelligence.salt_pilot import native_totals, verify
 from intelligence.commercial import (
     ID,
     TEMPLATES,
@@ -343,6 +344,7 @@ class Query(Input):
     offset: int = Field(default=0, ge=0)
     save: str = Field(default="", max_length=80)
     export: bool = False
+    salt_check: bool = False
 
 
 def csv_response(data, name):
@@ -357,6 +359,7 @@ def csv_response(data, name):
 
 @router.post("/queue")
 def queue(d: Query):
+    ensure(not (d.salt_check and (d.save or d.export)), "Run verification separately.")
     with engine.begin() as c:
         start(c)
         if d.save:
@@ -384,17 +387,16 @@ def queue(d: Query):
                 + [[r[k] for k in fields] for r in selected],
                 "segment",
             )
-        return dict(
-            total=len(selected),
-            rows=selected[d.offset : d.offset + 50],
-            segments={
-                r["name"]: json.loads(r["data"])
-                for r in rows(c, "select * from segment order by name")
-            },
-            priority=sum(r["state"] == STATES[4] for r in selected),
-            ready=sum(r["state"] == STATES[5] for r in selected),
-            pipeline=sum(r["value"] for r in selected if r["eligible_value"]),
-        )
+        segments = {
+            r["name"]: json.loads(r["data"])
+            for r in rows(c, "select * from segment order by name")
+        }
+    # Compare the same full snapshot after releasing the SQLite write lock.
+    totals = native_totals(selected, STATES)
+    result = dict(**totals, rows=selected[d.offset : d.offset + 50], segments=segments)
+    if d.salt_check:
+        result["salt"] = verify(selected, STATES, totals)
+    return result
 
 
 @router.get("/config")

@@ -231,8 +231,15 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
             assert artifact.value.path().stat().st_size > 100
         click("All audits")
         click("Lead intelligence")
+        if os.environ.get("KH_VERIFY_SALT") == "1":
+            click("Verify totals with SALT")
+            expect(page.get_by_text(re.compile("SALT verified all"))).to_be_visible()
         fill("Business search", "Other")
         click("Apply filters")
+        if os.environ.get("KH_VERIFY_SALT") == "1":
+            expect(page.get_by_text(re.compile("SALT verified all"))).to_have_count(0)
+            click("Verify totals with SALT")
+            expect(page.get_by_text(re.compile("SALT verified all"))).to_be_visible()
         with page.expect_download() as segment:
             click("Export segment CSV")
         assert "estimate_ZAR_cents" in segment.value.path().read_text("utf-8-sig")
