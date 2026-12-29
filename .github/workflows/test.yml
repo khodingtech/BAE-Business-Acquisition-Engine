@@ -29,7 +29,7 @@ jobs:
           $env:KH_DB = Join-Path $env:RUNNER_TEMP "migration-$([guid]::NewGuid()).db"
           uv run --locked python -m backend.db
           if ($LASTEXITCODE) { throw "Migration failed" }
-          uv run --locked alembic current --check-heads
+          uv run --locked python -m alembic current --check-heads
       - run: uv run --locked coverage run --source=backend,automation,intelligence,connectors,reports -m pytest -q
       - run: uv run --locked coverage report
       - run: uv run --locked python tests/browser.py
