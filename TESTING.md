@@ -94,3 +94,24 @@ This exercise uses a temporary server, disposable database, synthetic businesses
 Thirteen added tests exercise authentication, reassignment, verified findings and package data, incomplete evidence, tax and discount arithmetic, historical versions, channel restrictions, upload and template safety, document expiry, interrupted work, backup and restoration, populated 005 migration, format coverage, archive and stale reminder cancellation. The tampering test disables the immutable-edition trigger in its own disposable database only to verify independent checksum detection. Chromium covers quotation composition, editing, approving, downloading three formats and vault retrieval.
 
 Linux development run on AMD EPYC 9V74 with two CPU-equivalents and an 8 GiB cgroup limit. Startup after migration took 2391.14 ms. Backend RSS was 90.34 MiB. Median proposal creation was 13.090 ms, quotation creation 11.355 ms, PDF 18.205 ms, preview 4.776 ms, search 14.628 ms and creation through approval 36.465 ms. Twenty sequential drafts took 315.284 ms. Repeat on the founder's Windows computer before hardware acceptance.
+
+## Day 7 verification
+
+Linux production build, 108 Python tests (82 prior plus 26 new, 60.00 seconds, one Starlette TestClient warning) and isolated Chromium passed. Chromium created and activated a health workflow after preview. The synthetic master used mocked website responses, reviewed services and pricing, two Studio drafts and one approved internal task. The interrupted worker exited with code 77 between task insertion and checkpoint commit. The task rolled back, the previous step stayed complete, and two recovery calls plus reapproval produced exactly one task. Tests also covered a populated 006 upgrade and a restored paused backup.
+
+Run from the repository root with the server stopped. Protect the original database before upgrading.
+
+~~~powershell
+if (Test-Path .\data\local.db) {
+  .\.venv\Scripts\python.exe scripts\snapshot.py data\local.db "data\before-day7-$([guid]::NewGuid()).db"
+  if ($LASTEXITCODE) { throw 'Backup failed' }
+}
+.\scripts\install.ps1
+.\.venv\Scripts\playwright.exe install chromium
+.\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe tests\browser.py
+.\.venv\Scripts\python.exe -m scripts.pilot_benchmark
+.\scripts\start.ps1
+~~~
+
+Development Linux AMD EPYC 9V74, 3 logical CPUs, 9.73 GiB visible. Fresh temporary database with 1,000 synthetic businesses and 100 queued single-step runs, three definitions, interrupted claim and simulated timeout. No network audits. In-process imports through migration and first response took 1,178.64 ms. RSS was 88 MB after startup and 89 MB idle with 1% process CPU over four seconds. Median validation 0.032 ms, enqueue 3.154 ms, dashboard 9.553 ms, direct worker tick 6.512 ms and checkpoint plus event commit probe 0.490 ms. Recovery took 1.812 ms, verified backup 125.641 ms and scheduled dispatch through observed completion 1,029.51 ms. Direct calls achieved 87.12 ticks/s with scheduling delays removed. Normal dispatch is capped at one tick per second. Founder laptop measurements remain outstanding.

@@ -306,6 +306,17 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
             assert result.value.path().stat().st_size > 100
         click("Vault")
         expect(page.get_by_text("Quotation · v2", exact=True)).to_be_visible()
+        click("Autopilot")
+        click("Library")
+        click("A30 · Check database")
+        click("Dry run")
+        expect(page.get_by_text("Dry run · no writes")).to_be_visible()
+        click("Save inactive")
+        click("Activate")
+        click("Run now")
+        expect(page.locator("h2").filter(has_text="· COMPLETED")).to_be_visible(
+            timeout=20000
+        )
         # The dashboard can render cached counts before its refresh finishes.
         with page.expect_response("**/api/breakdown") as refreshed:
             click("Overview")

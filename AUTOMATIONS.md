@@ -1,6 +1,6 @@
 # Local automation
 
-Use the business profile to schedule a one-time Reminder or Score. Time inputs use Africa/Johannesburg. APScheduler checks the SQLite queue every five seconds. One worker atomically claims a due PENDING row as RUNNING. A second transaction records both local activity and COMPLETED. On a crash before commit the entire second transaction rolls back. Startup requeues RUNNING rows. Requests carry a unique key, reused retries of the same key do not insert another job. A fresh key is a separate job.
+Use the business profile to schedule a one-time Reminder or Score. Time inputs use Africa/Johannesburg. APScheduler checks the SQLite queue every second. One worker atomically claims a due PENDING row as RUNNING. A second transaction records both local activity and COMPLETED. On a crash before commit the entire second transaction rolls back. Startup requeues RUNNING rows. Requests carry a unique key, reused retries of the same key do not insert another job. A fresh key is a separate job.
 
 Pending jobs can be cancelled. Task exceptions trigger two bounded retries with two and four second delays before FAILED. Review failed jobs and schedule a new one if appropriate. A persistent storage failure can require restarting after fixing disk access. Do not run multiple servers.
 
@@ -35,3 +35,38 @@ Use Daily briefing in Lead intelligence to schedule the existing Briefing job. I
 New document accepts optional Johannesburg scheduling for automatic proposal, quotation and onboarding drafts. Requests use the persistent SQLite job queue and unique keys. On execution, author status, grants and opportunity assignment are checked again. Preparation, version insertion, result linkage and completion commit together. Interrupted work is requeued. Local failures use the existing finite retry policy. Check Automations as owner for failures. A scheduled draft uses the live inputs at execution.
 
 Approval requests create one internal CRM review task per edition, due after 24 hours. A decision closes that reminder and replacement versions cancel obsolete reminders. Expiration uses Johannesburg end-of-day validity, a durable job and lazy status checks. An expired draft requires a new valid date. Schedule follow-up work separately in Sales CRM subject to consent restrictions. Export failures require an explicit retry. No jobs send, issue or accept documents. Offline work resumes only after startup.
+
+## Day 7 · Owner workflows
+
+The original queue remains available in Automations. Autopilot adds multi-step workflows to that queue. Start with A30 for a local health check. In Library choose a template, edit the definition, dry run, save inactive and activate. History opens older versions for copying. Editing creates another inactive version once earlier work is closed. JSON contains declarative workflow fields and optional local IDs. Inspect imported filters and every step before activation. No executable expressions, URLs or credentials are needed in definitions.
+
+Use the business IDs from Businesses. A blank selection uses the first matching records by ID, up to 10 by default or 50 maximum. Conditions are evaluated again at dispatch. A step can require successful completion of numbered earlier steps on the same record. Failures can stop, skip a record, allow independent steps, or request review. The master uses a linear dependency chain. Inspect skipped steps even on a completed run.
+
+### Business Acquisition Autopilot
+
+1. Manually register or import verified records in Businesses. Choose the master template, set IDs and check the dry run. It reads the last stored state and makes no site requests or operational changes.
+2. A03 checks stored identity fields. A02 reports duplicate website evidence. A05 skips missing or duplicate targets. Confirm documented permission for each exact URL before the bounded static Intelligence audit. Findings stay in Intelligence. Failed reads require review. Never authorise a target from its name alone.
+3. A08–A11 use the existing scoring, qualification, matching and package valuation calculation. Ready waits for current evidence, accepted service decisions, an eligible package and permitted contact. Use Lead intelligence to review those inputs, then return to the checkpoint. Skip an ineligible record instead of manufacturing evidence.
+4. A12 requires owner approval to advance an eligible early CRM opportunity or update its estimate. A13 and A14 save proposal and quotation drafts. Review their exact editions in Studio. Approve the Review checkpoint to proceed, then confirm A18 to create one internal sales task. Studio approval, issue, customer acceptance and payment remain separate. There is no sending adapter.
+5. Open Runs for business outcomes, attempts, reasons and event history. Review attention states in the queue filter. A changed approval fingerprint requires fresh review. Deactivation pauses runnable work. Reactivate then resume paused runs individually. Stop cancels unfinished workflows and suspends the shared worker. Pending legacy jobs stay queued. Restarting dispatch does not undo cancellations.
+
+### Registry coverage
+
+| Available templates | Scope |
+|---|---|
+| A02, A03, A05 | Duplicate indicator, stored identity and bounded website analysis |
+| A07–A14 | Evidence freshness, lead calculations, CRM estimate and two Studio drafts |
+| A17, A18 | Consent-checked follow-up and internal review task with owner gate |
+| A19, A20, A22, A23 | Pending approval count, recent offer states, renewal date, Studio expiry |
+| A25, A26, A27 | Client progress draft, opportunity briefing, employee briefing counts |
+| A28, A30 | Verified SQLite snapshot and database quick check with process memory |
+
+Ready and Review are workflow checkpoints. A01 remains in the existing permitted feed and import tools. A04 and A06 use the combined A05 checks. A15 and A16 remain manual Studio actions. A21 stays with approved CRM conversion. A24 stays in peer comparison. A29 runs during startup only. These eight codes are unavailable as standalone templates. Financial automation and automatic external delivery are excluded.
+
+### Timing and safety
+
+Choose Manual, Schedule or a named business event. Schedule start and end use local wall time, Africa/Johannesburg by default. Once, hourly, daily, weekly and monthly recurrence support intervals. Hours restrict execution to weekdays 08:00 through 16:59. Skip ignores slots over 60 seconds late. Once considers the latest slot. Catch up considers at most the latest three. Out-of-window event signals are consumed. A manual Run now also respects execution windows. Local time changes can move or collapse a slot. Review schedules after changing timezones.
+
+The worker advances one checkpoint per tick when idle. Workflow timeout includes elapsed waits after first dispatch. Step budgets are checked at safe boundaries. Network I/O and snapshot writes may finish before cancellation takes effect. Automatic retries cover transient storage and timeout errors with increasing delays capped at 120 seconds. Website failures need review. A failed step can be retried manually once per current run version with a reason. A new run is a separate intention and may create another draft.
+
+Settings limit open workflow runs, events consumed per tick, memory and website cooldown. Memory samples use backend RSS and host available memory. They are admission controls, not OS quotas. Dashboard polling is five seconds while visible. Notifications are local. Review retention notices, free space and previous snapshots manually. Never remove the only verified copy.

@@ -20,3 +20,7 @@ Stop the old process. Verify a backup using DATABASE.md before the first run. Ex
 ## 0.6.0 upgrade
 
 Stop the server and verify a snapshot before running migration 006. The Document Studio needs no additional packages or online service. Check that your operating system encrypts the folder and restricts access to the database, backups and exports. See DATABASE.md for restore commands. A blank employee field signs in the existing owner. Test the editable documents only in a separate verification database.
+
+## 0.7.0 upgrade
+
+Stop all instances. Follow DATABASE.md to snapshot 006 before starting 007. Use the same local Python and Node installation steps. No new service is needed. First test A30 against a separate copy. A28 backups require free space beside the database. Windows startup is unchanged.

@@ -1,4 +1,8 @@
-# Development status · 0.6.0
+# Development status · 0.7.0
+
+## Day 7 · Autopilot
+
+Development milestone. Migration 007 adds owner workflows to the existing queue. Linux verification passed the build, 108 tests and Chromium. See TESTING.md for the crash test and benchmark. Windows Verify must pass before tagging. Production security, live verification and founder laptop checks remain open. R0 budget and 1 January 2027 deadline unchanged.
 
 ## Day 6 · Commercial documents and sales communication
 

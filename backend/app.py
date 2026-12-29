@@ -18,6 +18,7 @@ from sqlalchemy.exc import OperationalError
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from backend import sales, studio
+from backend import autopilot
 from automation.worker import lifespan
 from backend.discovery import router as discovery_router
 from backend.leads import router as leads_router
@@ -423,6 +424,9 @@ def jobs():
 def cancel(id: RecordID):
     with engine.begin() as c:
         c.exec_driver_sql("begin immediate")
+        if rows(c, "select id from flight where id=?", id):
+            autopilot.p.control(c, id, "Cancel", {"id": 1})
+            return
         aid = c.exec_driver_sql("select id from audit where job=?", (id,)).scalar()
         if aid:
             require(execution.cancel(c, aid), "Audit already finished")
@@ -477,4 +481,5 @@ def pay(number: RecordID, p: Payment):
 app.include_router(api)
 app.include_router(sales.router)
 app.include_router(studio.router)
+app.include_router(autopilot.router)
 app.mount("/", StaticFiles(directory="frontend/dist", html=True, check_dir=False))

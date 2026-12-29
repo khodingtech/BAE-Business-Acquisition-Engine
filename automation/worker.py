@@ -2,6 +2,7 @@ from contextlib import asynccontextmanager
 
 from apscheduler.schedulers.background import BackgroundScheduler
 
+from automation import pilot
 from backend.db import engine, log, rows
 from connectors.discovery import ingest
 from intelligence import execution
@@ -12,6 +13,7 @@ from intelligence.site import fetch
 
 def recover():
     with engine.begin() as c:
+        pilot.recover(c)
         c.exec_driver_sql(
             "insert into audit_event(audit,message) select id,'Recovered after interruption' from audit where state='RUNNING'"
         )
@@ -34,6 +36,9 @@ def recover():
 
 def tick():
     with engine.begin() as c:
+        c.exec_driver_sql("begin immediate")
+        if not pilot.dispatch(c):
+            return
         j = rows(
             c,
             "update job set state='RUNNING',updated=unixepoch(),attempts=attempts+1 where id=(select id from job where state='PENDING' and due<=unixepoch() order by due,id limit 1) returning *",
@@ -42,6 +47,9 @@ def tick():
         return
     j = j[0]
     try:
+        if j["kind"] == "Workflow":
+            pilot.process(j["id"])
+            return
         if j["kind"] == "Audit":
             with engine.connect() as c:
                 aid = c.exec_driver_sql(
@@ -107,6 +115,14 @@ def tick():
                 raise ValueError
     except Exception:
         with engine.begin() as c:
+            if j["kind"] == "Workflow":
+                if pilot.one(c, "select state from flight where id=?", j["id"]) in (
+                    "QUEUED",
+                    "RUNNING",
+                    "RETRY_SCHEDULED",
+                ):
+                    pilot.state(c, j["id"], "FAILED", "Worker error. Inspect run.")
+                return
             if j["kind"] == "Audit":
                 c.exec_driver_sql(
                     "update job set state='FAILED',updated=unixepoch(),note='Audit processing failed' where id=? and state='RUNNING'",
@@ -132,14 +148,15 @@ def tick():
 def maintain_leads():
     with engine.begin() as c:
         c.exec_driver_sql("begin immediate")
-        refresh(c)
+        if pilot.ready(c):
+            refresh(c)
 
 
 @asynccontextmanager
 async def lifespan(app):
     recover()
     scheduler = BackgroundScheduler()
-    scheduler.add_job(tick, "interval", seconds=5, max_instances=1)
+    scheduler.add_job(tick, "interval", seconds=1, max_instances=1)
     scheduler.add_job(maintain_leads, "interval", seconds=60, max_instances=1)
     scheduler.start()
     try:

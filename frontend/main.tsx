@@ -1,3 +1,4 @@
+import Pilot from "./Pilot";
 import Studio from "./Studio";
 import Sales from "./Sales";
 import Leads from "./Leads";
@@ -162,6 +163,7 @@ function App() {
               "Lead intelligence",
               "Sales CRM",
               "Document Studio",
+              "Autopilot",
             ].map((n, i) => {
               if (
                 info.me.id !== 1 &&
@@ -178,6 +180,7 @@ function App() {
                 Target,
                 Users,
                 Layers,
+                CalendarClock,
               ][i];
               return (
                 <button
@@ -214,6 +217,7 @@ function App() {
             <p>{info.agency} / Workspace</p>
             <h1>{page}</h1>
             {notice}
+            {page === "Autopilot" && <Pilot api={api} />}
             {page === "Document Studio" && (
               <Studio api={api} token={token} me={info.me} />
             )}

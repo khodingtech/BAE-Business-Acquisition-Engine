@@ -287,7 +287,7 @@ def test_migrate_twice_and_filter(business_record):
     with engine.connect() as c:
         assert (
             c.exec_driver_sql("select version_num from alembic_version").scalar()
-            == "006"
+            == "007"
         )
         assert c.exec_driver_sql("pragma journal_mode").scalar() == "wal"
         assert c.exec_driver_sql("pragma foreign_keys").scalar() == 1
@@ -842,7 +842,7 @@ def test_intelligence_upgrade(tmp_path):
     db.close()
     subprocess.run([sys.executable, "-m", "backend.db"], env=env, check=True)
     db = sqlite3.connect(env["KH_DB"])
-    assert db.execute("select version_num from alembic_version").fetchone()[0] == "006"
+    assert db.execute("select version_num from alembic_version").fetchone()[0] == "007"
     assert (
         db.execute("select count(*) from activity where kind='Website'").fetchone()[0]
         == 1
@@ -1644,3 +1644,378 @@ def test_studio_reminder_cancel(business_record):
     studio("edit", doc=n, version=1, body="Revised")
     assert not read_sales("tasks")
     assert read_sales("tasks?history=true")[0]["state"] == "CANCELLED"
+
+
+from automation import pilot as ap
+from automation.definitions import template, occurrences, Definition
+from automation.worker import tick as dispatch_one
+
+
+def pilotpost(path, **kw):
+    r = client.post("/pilot/" + path, json=kw)
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def register(code, **kw):
+    d = template(code).model_dump(mode="json") | kw
+    f = pilotpost("save", definition=d)
+    pilotpost("activate", id=f, active=True)
+    return f
+
+
+def launch_flow(code, **kw):
+    return pilotpost("run", id=register(code, **kw), key="synthetic")
+
+
+def details(i):
+    r = client.get(f"/pilot/detail?id={i}")
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def approve_step(i):
+    step = next(x for x in details(i)["steps"] if x.get("token"))
+    pilotpost(
+        "control",
+        command="Approve",
+        id=i,
+        token=step["token"],
+        reason="Synthetic fixture only",
+    )
+    return step["action"]
+
+
+def test_pilot_master(qualified):
+    i = launch_flow("Master")
+    approvals = []
+    for _ in range(26):
+        dispatch_one()
+        d = details(i)
+        if d["run"]["state"] == "WAITING_APPROVAL":
+            approvals.append(approve_step(i))
+        if (
+            d["steps"][2]["state"] == "COMPLETED"
+            and len(approvals) == 1
+            and not lead()["lead"]["eligible_value"]
+        ):
+            m = next(m for m in lead()["matches"] if m["name"] == "SEO")
+            post("leads/match/" + str(m["id"]), decision="Accepted", reason="fixture")
+            post(
+                "leads/package/1",
+                name="Starter",
+                selected=[m["service"]],
+                monthly="750",
+                once="0",
+                save=True,
+            )
+        if d["run"]["finished"]:
+            break
+    assert d["run"]["state"] == "COMPLETED", [
+        (x["action"], x["state"], x["error"]) for x in d["steps"]
+    ]
+    assert approvals == ["A05", "A12", "Review", "A18"], approvals
+    assert all(x["state"] == "COMPLETED" for x in d["steps"])
+    with engine.connect() as c:
+        assert ap.one(c, "select count(*) from studio where state='DRAFT'") == 2
+        assert ap.one(c, "select count(*) from work where origin like 'pilot:%'") == 1
+
+
+@pytest.mark.parametrize("code", "A07 A19 A20 A22 A23 A26 A27 A28 A30".split())
+def test_pilot_actions(business_record, code):
+    i = launch_flow(code)
+    dispatch_one()
+    d = details(i)
+    assert d["run"]["state"] == "COMPLETED", d["steps"]
+    if code == "A28":
+        assert pilotpost("verify", step=d["steps"][0]["id"])
+        with engine.connect() as c:
+            path = ap.directory() / ap.one(c, "select filename from snapshot_history")
+        with ap.closing(ap.sqlite3.connect(path)) as db:
+            assert db.execute("select count(*) from business").fetchone() == (1,)
+            assert db.execute("select mode from pilot").fetchone() == ("Paused",)
+
+
+def test_pilot_rep(rep):
+    assert client.get("/pilot/library").status_code == 403
+    assert (
+        client.post(
+            "/pilot/save",
+            json=dict(definition=template("Master").model_dump(mode="json")),
+        ).status_code
+        == 403
+    )
+
+
+def test_pilot_invalid_and_plan(business_record):
+    d = client.get("/pilot/library").json()["templates"]["Master"]
+    assert pilotpost("plan", **d)["records"][0]["id"] == 1
+    for steps in [
+        [dict(action="exec")],
+        [dict(action="A03", after=[1])],
+        [dict(action="A13")],
+        [dict(action="A03", condition="eval")],
+    ]:
+        assert (
+            client.post(
+                "/pilot/save", json=dict(definition=d | dict(steps=steps))
+            ).status_code
+            == 422
+        )
+    with engine.connect() as c:
+        for t in ["job", "flow", "flight", "audit", "document"]:
+            assert not ap.one(c, "select count(*) from " + t)
+
+
+def test_pilot_approval(business_record):
+    i = launch_flow("A05")
+    dispatch_one()
+    token = details(i)["steps"][0]["token"]
+    post("crm/1", stage="Researching", contact="", note="")
+    assert (
+        client.post(
+            "/pilot/control",
+            json=dict(command="Approve", id=i, token=token, reason="fixture"),
+        ).status_code
+        == 409
+    )
+    pilotpost("control", command="Skip", id=i)
+    assert details(i)["steps"][0]["state"] == "SKIPPED"
+
+
+def test_pilot_limits_and_controls(signed_in):
+    pilotpost("settings", mode="Active", limits={"capacity": 1})
+    i = launch_flow("A30")
+    assert pilotpost("run", id=1, key="synthetic") == i
+    assert (
+        client.post("/pilot/run", json=dict(id=1, key="anotherkey")).status_code == 409
+    )
+    pilotpost("control", id=i, command="Pause")
+    dispatch_one()
+    assert details(i)["run"]["state"] == "PAUSED"
+    pilotpost("control", id=i, command="Resume")
+    pilotpost("settings", mode="Stopped", limits={})
+    assert details(i)["run"]["state"] == "CANCELLED"
+    assert (
+        client.post("/pilot/run", json=dict(id=1, key="anotherkey")).status_code == 409
+    )
+
+
+def test_pilot_retries(signed_in, monkeypatch):
+    def crash(*a):
+        raise TimeoutError
+
+    monkeypatch.setattr(ap, "run_local", crash)
+    i = launch_flow("A30", retries=1)
+    dispatch_one()
+    assert details(i)["run"]["state"] == "RETRY_SCHEDULED"
+    with engine.begin() as c:
+        c.exec_driver_sql("update job set due=0")
+    dispatch_one()
+    assert details(i)["steps"][0]["state"] == "FAILED"
+
+
+def test_pilot_schedule():
+    d = Definition(
+        name="test",
+        trigger="Schedule",
+        steps=[{"action": "A30"}],
+        frequency="Daily",
+        start="2026-12-01T09:00",
+    )
+    t = d.stamp(d.start)
+    assert t % 86400 == 7 * 3600
+    for policy, n in [("Once", 1), ("Skip", 0), ("Catch up", 3)]:
+        d.missed = policy
+        runs, due = occurrences(d, t, t + 10 * 86400 + 300)
+        assert len(runs) == n and due == t + 11 * 86400
+
+
+def test_pilot_process_exit(business_record):
+    import subprocess, sys
+    from automation.worker import recover
+
+    i = launch_flow("A03", steps=[{"action": "A03"}, {"action": "A18", "after": [1]}])
+    dispatch_one()
+    dispatch_one()
+    assert approve_step(i) == "A18"
+    engine.dispose()
+    proc = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            """
+import os
+from automation import worker,pilot
+def leave(c,x,status,answer):
+    assert answer["task"]
+    os._exit(77)
+pilot.advance=leave
+worker.tick()
+""",
+        ],
+        env={**os.environ, "KH_DB": engine.url.database},
+        timeout=30,
+    )
+    assert proc.returncode == 77
+    with engine.connect() as c:
+        assert not ap.one(c, "select count(*) from work")
+        assert ap.one(c, "select state from flight") == "RUNNING"
+    recover()
+    recover()
+    dispatch_one()
+    assert approve_step(i) == "A18"
+    dispatch_one()
+    d = details(i)
+    assert d["run"]["state"] == "COMPLETED" and d["steps"][0]["attempts"] == 1
+    assert sum(h["state"] == "INTERRUPTED" for h in d["history"]) == 1
+    with engine.connect() as c:
+        assert ap.one(c, "select count(*) from work") == 1
+
+
+def test_pilot_resource_limit(signed_in, monkeypatch):
+    i = launch_flow("A30")
+    monkeypatch.setattr(ap, "sample", lambda: (100, 5))
+    dispatch_one()
+    dispatch_one()
+    assert details(i)["run"]["state"] == "QUEUED"
+    notices = client.get("/pilot/dashboard").json()["notices"]
+    assert len(notices) == 1
+    pilotpost("notice", id=notices[0]["id"], status="Dismissed")
+    assert not client.get("/pilot/dashboard").json()["notices"]
+
+
+def test_pilot_events(signed_in):
+    register("A08", trigger="Created")
+    register("A03", trigger="Score")
+    post("import", text="name\nSynthetic event", save=True)
+    dispatch_one()
+    with engine.begin() as c:
+        c.exec_driver_sql("update signal set processed=0")
+    dispatch_one()
+    with engine.connect() as c:
+        assert (
+            ap.one(c, "select count(*) from flight where origin like 'Created:%'") == 1
+        )
+        assert not ap.one(c, "select count(*) from signal where processed=0")
+        assert ap.one(c, "select internal from pilot") == 0
+
+
+def test_pilot_dependencies(business_record):
+    i = launch_flow(
+        "A03",
+        steps=[
+            {"action": "A03", "condition": "Client"},
+            {"action": "A08", "after": [1]},
+            {"action": "A02"},
+        ],
+    )
+    for _ in range(3):
+        dispatch_one()
+    assert [x["state"] for x in details(i)["steps"]] == [
+        "SKIPPED",
+        "SKIPPED",
+        "COMPLETED",
+    ]
+
+
+def test_pilot_upgrade(tmp_path):
+    import subprocess, sys, sqlite3
+
+    env = {**os.environ, "KH_DB": str(tmp_path / "old.db")}
+    subprocess.run(
+        [sys.executable, "-m", "alembic", "upgrade", "006"], env=env, check=True
+    )
+    with ap.closing(sqlite3.connect(env["KH_DB"])) as db:
+        db.execute("insert into business(name,identity) values('Synthetic','old')")
+        db.execute(
+            "insert into job(kind,note,due,request) values('Reminder','Synthetic',0,'old')"
+        )
+        db.commit()
+    subprocess.run([sys.executable, "-m", "backend.db"], env=env, check=True)
+    with ap.closing(sqlite3.connect(env["KH_DB"])) as db:
+        assert db.execute("select version_num from alembic_version").fetchone() == (
+            "007",
+        )
+        assert db.execute("select name from business").fetchone() == ("Synthetic",)
+        assert db.execute("select request from job").fetchone() == ("old",)
+        assert not db.execute("pragma foreign_key_check").fetchall()
+
+
+def test_pilot_dispatch_schedule(signed_in):
+    register("A30", trigger="Schedule", frequency="Once", start="2020-01-01T09:00")
+    dispatch_one()
+    dispatch_one()
+    with engine.connect() as c:
+        assert (
+            ap.one(
+                c,
+                "select count(*) from flight where state='COMPLETED' and origin like 'schedule:%'",
+            )
+            == 1
+        )
+
+
+def test_pilot_follow_up(qualified):
+    i = launch_flow("A17")
+    dispatch_one()
+    approve_step(i)
+    dispatch_one()
+    assert details(i)["steps"][0]["state"] == "COMPLETED"
+
+
+def test_pilot_progress_report(business_record):
+    test_sales_conversion(business_record)
+    i = launch_flow("A25")
+    for _ in range(25):
+        dispatch_one()
+        if details(i)["run"]["finished"]:
+            break
+    assert details(i)["steps"][0]["state"] == "COMPLETED"
+
+
+def test_pilot_versions_and_restore(business_record):
+    f = register("A03")
+    d = client.get(f"/pilot/versions?id={f}").json()[0]
+    parsed = ap.json.loads(d["data"])
+    normal = pilotpost("plan", **parsed)["definition"]
+    assert parsed == normal
+    pilotpost("save", id=f, version=1, definition=normal | {"name": "Version two"})
+    assert [x["version"] for x in client.get(f"/pilot/versions?id={f}").json()] == [
+        2,
+        1,
+    ]
+    i = launch_flow("A28")
+    dispatch_one()
+    with engine.connect() as c:
+        backup = ap.directory() / ap.one(
+            c,
+            "select filename from snapshot_history where step=?",
+            details(i)["steps"][0]["id"],
+        )
+    import subprocess, sys
+
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "restore.db"
+        ap.copy(backup, path)
+        subprocess.run(
+            [sys.executable, "-m", "backend.db"],
+            env={**os.environ, "KH_DB": str(path)},
+            check=True,
+        )
+        ap.verify(path)
+        with ap.closing(ap.sqlite3.connect(path)) as db:
+            assert db.execute("select count(*) from revision").fetchone() == (3,)
+
+
+def test_pilot_interrupted_audit(qualified):
+    from automation.worker import recover
+
+    i = launch_flow("A05")
+    with engine.begin() as c:
+        ap.claim(c, i)
+        c.exec_driver_sql("update checkpoint set audit=1 where run=?", (i,))
+    recover()
+    assert details(i)["run"]["state"] == "COMPLETED"
+    with engine.connect() as c:
+        assert ap.one(c, "select count(*) from audit") == 1

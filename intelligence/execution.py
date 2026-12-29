@@ -56,7 +56,7 @@ def cancel(c, aid):
     return True
 
 
-def execute(aid, fetch=inspect):
+def execute(aid, fetch=inspect, *, deadline=None):
     with worker:
         with engine.begin() as c:
             match = rows(
@@ -80,6 +80,10 @@ def execute(aid, fetch=inspect):
 
         def progress(n):
             nonlocal last
+            if deadline is not None and time.monotonic() >= deadline:
+                with engine.begin() as c:
+                    cancel(c, aid)
+                raise Cancelled
             with engine.begin() as c:
                 if n != last:
                     if not c.exec_driver_sql(
@@ -194,6 +198,13 @@ def execute(aid, fetch=inspect):
                 (state, json.dumps(scores(findings, cfg)), json.dumps(result), aid),
             )
             event(c, aid, state)
+            automated = c.exec_driver_sql(
+                "select 1 from checkpoint where audit=?", (aid,)
+            ).scalar()
+            if automated:
+                c.exec_driver_sql("update pilot set internal=1")
             log(c, b["id"], "Website", json.dumps(result))
             calculate(c, b)
+            if automated:
+                c.exec_driver_sql("update pilot set internal=0")
             return result

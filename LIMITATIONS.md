@@ -35,3 +35,10 @@ The Windows runner passed installation, startup and browser verification at b257
 - Templates are deterministic starter sections. Advanced template design, slides, automatic delivery planning, workforce scheduling, assignment of contractual obligations and legal review are deferred. Presentations use a local document view. No external delivery, guaranteed claims or automatic client conversion.
 - Permission and verification assertions must be checked by a responsible person. Existing-customer exceptions are not inferred. A suppressed draft may be inaccessible until lawful review. Exports and printed copies are outside the application's control. Archive dates are for manual review, not automatic deletion.
 - New evidence does not rewrite existing editions. Check findings, pricing and contact authority again before delivery. Agency capacity is a single manual hours figure. Day 6 real-world validation remains blocked pending verified identities and specific authorised URLs. See docs/REAL_VALIDATION.md.
+
+## Day 7
+
+- Owner-only workflow administration, one application process and one shared dispatcher. No Windows startup changes, advanced canvas or remote automation. The global switch controls background dispatch. It cannot stop a committed operation or prevent manual interactive work.
+- Definition limits cover open workflow runs. Legacy jobs, signal backlog, logs, backups and exports still require disk monitoring. Retention is advisory. Resource sampling cannot guarantee system-wide memory or CPU limits.
+- Event recursion is disabled. An event outside allowed hours is skipped. Approval waits count toward wall-clock timeout. A run can complete with skipped records. Inspect outcomes before relying on drafts.
+- Template availability and permitted alternatives are listed in AUTOMATIONS.md. No automatic discovery from unknown sources, client conversion, delivery or financial actions. Founder hardware, real target permission and production security remain unverified.

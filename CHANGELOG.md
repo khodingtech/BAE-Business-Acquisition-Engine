@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.0 · Local workflow orchestration
+
+Added versioned workflows, owner approvals, scheduling, checkpoint recovery, notifications, dry runs, backup verification and a master acquisition workflow. Migration 007 preserves the existing queue. See AUTOMATIONS.md for the 22 available templates and deferred integrations.
+
 ## 0.6.0 · Commercial document development milestone
 
 - Added Document Studio, scoped business folders, editable proposals, quotations, presentation preview, agreement and scope drafts, communication templates and playbook tasks.

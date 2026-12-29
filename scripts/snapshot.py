@@ -3,7 +3,7 @@ from pathlib import Path
 from contextlib import closing
 
 
-def copy(source, destination):
+def copy(source, destination, *, quiet=False):
     with closing(
         sqlite3.connect(Path(source).resolve().as_uri() + "?mode=ro", uri=True)
     ) as src:
@@ -23,7 +23,8 @@ def copy(source, destination):
                 or db.execute("pragma foreign_key_check").fetchall()
             ):
                 raise ValueError("Invalid snapshot. Do not use.")
-    print("Verified", destination)
+    if not quiet:
+        print("Verified", destination)
 
 
 if __name__ == "__main__":
