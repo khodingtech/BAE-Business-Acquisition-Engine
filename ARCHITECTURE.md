@@ -11,3 +11,7 @@ Document Studio extends the shared document number and opportunity key. backend/
 ## Workflow dispatch
 
 automation/definitions.py validates a closed action vocabulary and backwards-only dependency graph. backend/autopilot.py provides owner commands and views. automation/pilot.py shares the APScheduler tick, job claim and transaction layer with existing jobs. SQLite triggers persist business events in the originating transaction. Workflow writes suppress nested events transactionally, limiting workflow-generated trigger depth to zero. One occurrence or signal maps to one run per workflow. Each checkpoint claim commits before work. Local writes and success commit together. Audit reads and backup writes are reconciled by linked audit ID and per-checkpoint filename. History records interruptions. This is a single-process design without an exactly-once guarantee across external I/O.
+
+## Capital
+
+The finance router uses the same authenticated SQLite transaction as CRM. It reuses the Studio Line schema, totals, branding, export renderer and bounded worker. The shared document and payment IDs remain authoritative. Bill snapshots capture pricing once. The posting path separates claims, confirmed cash, allocated funds and compensating entries. Report queries distinguish period flows and end-date balances. The eight finance adapters run within the existing Autopilot checkpoint transaction. No payment gateway, bank account access or second scheduler exists.

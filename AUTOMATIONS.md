@@ -61,7 +61,7 @@ Use the business IDs from Businesses. A blank selection uses the first matching 
 | A25, A26, A27 | Client progress draft, opportunity briefing, employee briefing counts |
 | A28, A30 | Verified SQLite snapshot and database quick check with process memory |
 
-Ready and Review are workflow checkpoints. A01 remains in the existing permitted feed and import tools. A04 and A06 use the combined A05 checks. A15 and A16 remain manual Studio actions. A21 stays with approved CRM conversion. A24 stays in peer comparison. A29 runs during startup only. These eight codes are unavailable as standalone templates. Financial automation and automatic external delivery are excluded.
+Ready and Review are workflow checkpoints. A01 remains in the existing permitted feed and import tools. A04 and A06 use the combined A05 checks. A15 and A16 remain manual Studio actions. A21 stays with approved CRM conversion. A24 stays in peer comparison. A29 runs during startup only. These eight codes are unavailable as standalone templates. See the Day 8 financial templates below. Automatic external delivery remains excluded.
 
 ### Timing and safety
 
@@ -70,3 +70,21 @@ Choose Manual, Schedule or a named business event. Schedule start and end use lo
 The worker advances one checkpoint per tick when idle. Workflow timeout includes elapsed waits after first dispatch. Step budgets are checked at safe boundaries. Network I/O and snapshot writes may finish before cancellation takes effect. Automatic retries cover transient storage and timeout errors with increasing delays capped at 120 seconds. Website failures need review. A failed step can be retried manually once per current run version with a reason. A new run is a separate intention and may create another draft.
 
 Settings limit open workflow runs, events consumed per tick, memory and website cooldown. Memory samples use backend RSS and host available memory. They are admission controls, not OS quotas. Dashboard polling is five seconds while visible. Notifications are local. Review retention notices, free space and previous snapshots manually. Never remove the only verified copy.
+
+## Day 8 · Capital templates
+
+Use the owner account. Choose a template, check its dry run, save inactive, then activate. These are system actions and run alone manually or on the existing scheduler. Dry runs describe the action without producing a financial calculation or writing operational records.
+
+| Code | Local effect |
+|---|---|
+| F01 | Prepare recurring invoice drafts for up to ten due contracts, one period each |
+| F02 / F03 | Internal notices for invoices due today / overdue |
+| F04 | Review unverified claims and available funds |
+| F05 | Review unbudgeted or over-budget categories this month |
+| F06 | Review pending expenses |
+| F07 | Save previous calendar month finance overview |
+| F08 | Save month-to-date executive briefing |
+
+Create a plan in Finance → Recurring only after documented acceptance and active onboarding. Set a first-of-month date, inclusive end within renewal, monthly fee, optional initial fee and interval in months. Each covered calendar month counts as a whole month, including the end month. Check the contract for partial periods before configuring. F01 advances the period cursor with the draft and checkpoint. Run it again for another missed period. Pause or end a plan to stop billing. Amend by ending it and entering new documented terms for unbilled months. Check earlier drafts first. Ended plans cannot issue their unissued drafts. Cancel those drafts explicitly before replacing them.
+
+Monitoring creates up to 100 distinct local notices per template per day. Saved reports are first-run snapshots keyed by template and period end, available under Finance → Saved reports. Use live reports for subsequent corrections. F01 cannot approve or issue invoices. No financial action can send reminders, pay suppliers, charge customers or move money.

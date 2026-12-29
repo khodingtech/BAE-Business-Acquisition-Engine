@@ -44,7 +44,15 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
         fill("Organisation", "Test")
         fill("Password (12+ characters)", "Synthetic-only-123")
         click("Create local account")
-        page.on("dialog", lambda dialog: dialog.accept())
+        page.on(
+            "dialog",
+            lambda dialog: (
+                dialog.accept("Synthetic review")
+                if dialog.type == "prompt"
+                and ("evidence" in dialog.message or "authorisation" in dialog.message)
+                else dialog.accept()
+            ),
+        )
 
         def metric(label, value):
             tile = page.locator("section").filter(
@@ -113,6 +121,7 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
             "value", "1"
         )
         click("Finance")
+        click("Legacy ledger")
         click("Refresh")
         fill("Amount (ZAR)", "99.00")
         fill("Unique reference", "test-1")
@@ -317,6 +326,45 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
         expect(page.locator("h2").filter(has_text="· COMPLETED")).to_be_visible(
             timeout=20000
         )
+        click("Finance")
+        click("Invoices")
+        page.get_by_text("Invoice draft", exact=True).click()
+        for key, value in {
+            "bid": "1",
+            "ref": "browser-capital",
+            "terms": "Synthetic only",
+            "0:label": "Service",
+            "0:unit": "12.34",
+        }.items():
+            page.locator(f'input[name="{key}"]').fill(value)
+        click("Save invoice draft")
+        for a in ["Submit", "Approve", "Issue"]:
+            page.get_by_role("button", name=a, exact=True).click()
+        expect(page.get_by_text("ISSUED", exact=True)).to_be_visible()
+        with page.expect_download() as invoice:
+            click("Invoice PDF")
+        assert invoice.value.path().read_bytes().startswith(b"%PDF")
+        doc = page.get_by_role("button", name="Inspect #").inner_text().split("#")[1]
+        click("Inspect #")
+        expect(page.locator("article.paper")).to_contain_text("Synthetic only")
+        click("Receivables")
+        expect(page.get_by_text("Not yet due", exact=True)).to_be_visible()
+        click("Payments")
+        page.get_by_text("Payment claim", exact=True).click()
+        for key, value in {
+            "bid": "1",
+            "doc": doc,
+            "amount": "12.34",
+            "ref": "synthetic-browser",
+            "evidence": "Fixture",
+        }.items():
+            page.locator("form").first.locator(f'input[name="{key}"]').fill(value)
+        click("Save payment claim")
+        expect(page.get_by_text("Unverified", exact=True)).to_be_visible()
+        page.get_by_role("button", name="Verify", exact=True).click()
+        expect(page.get_by_text("Verified", exact=True)).to_be_visible()
+        click("Invoices")
+        expect(page.get_by_text("PAID", exact=True)).to_be_visible()
         # The dashboard can render cached counts before its refresh finishes.
         with page.expect_response("**/api/breakdown") as refreshed:
             click("Overview")

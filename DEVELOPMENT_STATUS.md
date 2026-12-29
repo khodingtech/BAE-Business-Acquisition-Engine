@@ -1,4 +1,10 @@
-# Development status · 0.7.0
+# Development status · 0.8.0
+
+## Day 8 · Capital
+
+Development milestone. Revision 008 preserves the shared ledger and adds controlled billing, reconciled receipts, expenses, budgets, reports and eight local Autopilot actions. Linux production build, 134 Python cases, Chromium and the isolated 1,000-invoice restoration benchmark passed. See TESTING.md. The v0.8.0 tag requires successful Windows Verify. Feature development freezes at this tag.
+
+R0 budget maintained. The 1 January 2027 target remains subject to remediation of the Pillow finding or explicit risk acceptance, founder laptop and installation checks, real business permissions and validation, final quality review and production approval.
 
 ## Day 7 · Autopilot
 

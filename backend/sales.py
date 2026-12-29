@@ -844,13 +844,13 @@ def profile(bid: int, session: Session, offset: int = Query(0, ge=0, le=10000000
         )
         data["payments"] = rows(
             c,
-            "select p.id,p.invoice,p.cents,p.created from payment p join document d on p.invoice=d.id where d.bid=?",
+            "select p.id,p.invoice,p.cents,p.created from net_payment p join document d on p.invoice=d.id where d.bid=?1 and not exists(select 1 from receipt r where r.pid=p.id) union all select a.pid,a.doc,a.amount,a.dated from allocation a join bill b on b.doc=a.doc where b.bid=?1",
             bid,
         )
     elif "sell" in perms:
         data["documents"] = rows(
             c,
-            "select id,kind,created from document where bid=? and kind!='Invoice'",
+            "select id,kind,created from document where bid=? and kind not in ('Invoice','Billing draft')",
             bid,
         )
     data["sources"] = rows(
@@ -861,7 +861,8 @@ def profile(bid: int, session: Session, offset: int = Query(0, ge=0, le=10000000
     if "finance" in perms:
         data["billing"] = rows(
             c,
-            "select count(*) invoices, sum(cents) invoiced, (select sum(p.cents) from payment p join document d on d.id=p.invoice where d.bid=?) paid from document where bid=? and kind='Invoice'",
+            "select count(*) invoices, sum(cents) invoiced, coalesce((select sum(p.cents) from net_payment p join document d on d.id=p.invoice where d.bid=? and not exists(select 1 from receipt where pid=p.id)),0)+coalesce((select sum(amount) from allocation a join bill z on a.doc=z.doc where z.bid=?),0) paid from document where bid=? and kind='Invoice'",
+            bid,
             bid,
             bid,
         )
@@ -979,7 +980,7 @@ def metrics(c, start, end):
     )
     for name, sql in [
         ("Invoiced", "document b where kind='Invoice' and "),
-        ("Received", "payment b where "),
+        ("Received", "net_payment b where "),
     ]:
         count(
             name + " (cents)",
@@ -1026,6 +1027,7 @@ def analytics(
     check(start <= end, "Invalid dates", 400)
     data = metrics(c, str(start), str(end))
     if export:
+        check("export_finance" in u["rights"])
         out = io.StringIO()
         csv.writer(out).writerows([["Measure", "Value"], *data.items()])
         audit(c, u, "Sales report export")

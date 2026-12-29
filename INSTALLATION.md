@@ -24,3 +24,7 @@ Stop the server and verify a snapshot before running migration 006. The Document
 ## 0.7.0 upgrade
 
 Stop all instances. Follow DATABASE.md to snapshot 006 before starting 007. Use the same local Python and Node installation steps. No new service is needed. First test A30 against a separate copy. A28 backups require free space beside the database. Windows startup is unchanged.
+
+## 0.8.0 upgrade
+
+Stop all instances. Follow TESTING.md for the pre-upgrade backup and Windows verification commands. Trial the migration on a copy using KH_DB as documented in DATABASE.md. Start applies 008. Compare earlier owner ledger totals and review Team permissions before use. No service or additional paid dependency is required.

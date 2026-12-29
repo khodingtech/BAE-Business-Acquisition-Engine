@@ -14,7 +14,7 @@ from intelligence.commercial import ID, Input
 
 router = APIRouter(prefix="/sales")
 roles = ["Administrator", "Sales", "Researcher", "Finance", "Observer"]
-rights = "all sell research tasks assign prices approve finance onboard reports".split()
+rights = "all sell research tasks assign prices approve finance onboard reports prepare_invoice approve_invoice record_payment verify_payment record_expense approve_expense correct_finance profitability export_finance budgets".split()
 
 
 def check(ok, message="Access denied", code=403):

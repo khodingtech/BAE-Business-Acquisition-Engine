@@ -201,13 +201,13 @@ def bulk(d: Bulk):
             if d.action == "erase":
                 if not d.confirm or rows(
                     c,
-                    "select id from document where bid=?1 union all select bid from client where bid=?1 union all select bid from offer where bid=?1 and status='Accepted' union all select id from job where bid=? and state='RUNNING'",
+                    "select id from spend where bid=?1 union all select id from receipt where bid=?1 union all select id from document where bid=?1 union all select bid from client where bid=?1 union all select bid from offer where bid=?1 and status='Accepted' union all select id from job where bid=? and state='RUNNING'",
                     bid,
                     bid,
                 ):
                     raise HTTPException(
                         409,
-                        "Confirm erasure. Records with documents or running jobs are protected.",
+                        "Confirm erasure. Records with financial history, documents or running jobs are protected.",
                     )
                 for table in ["job", "activity"]:
                     c.exec_driver_sql("delete from " + table + " where bid=?", (bid,))

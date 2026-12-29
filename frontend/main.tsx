@@ -1,3 +1,4 @@
+import Capital from "./Capital";
 import Pilot from "./Pilot";
 import Studio from "./Studio";
 import Sales from "./Sales";
@@ -168,6 +169,12 @@ function App() {
               if (
                 info.me.id !== 1 &&
                 n !== "Sales CRM" &&
+                !(
+                  n === "Finance" &&
+                  !info.me.reset &&
+                  info.me.rights.includes("finance") &&
+                  info.me.rights.includes("all")
+                ) &&
                 (n !== "Document Studio" || info.me.reset)
               )
                 return null;
@@ -230,7 +237,9 @@ function App() {
               <Intelligence api={api} token={token} />
             )}
             {page === "Lead intelligence" && <Leads api={api} token={token} />}
-            {page === "Finance" && <Records finance />}
+            {page === "Finance" && (
+              <Capital api={api} token={token} legacy={<Records finance />} />
+            )}
             {page === "Overview" && (
               <>
                 <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">

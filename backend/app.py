@@ -19,6 +19,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from backend import sales, studio
 from backend import autopilot
+from backend import capital
 from automation.worker import lifespan
 from backend.discovery import router as discovery_router
 from backend.leads import router as leads_router
@@ -179,7 +180,7 @@ def overview():
     with engine.connect() as c:
         return rows(
             c,
-            "select agency,(select count(*) from business) businesses,(select count(*) from business where stage='Qualified') qualified,(select count(*) from job where state='PENDING') pending,coalesce((select sum(cents) from payment),0) received from owner",
+            "select agency,(select count(*) from business) businesses,(select count(*) from business where stage='Qualified') qualified,(select count(*) from job where state='PENDING') pending,coalesce((select sum(cents) from net_payment),0) received from owner",
         )[0]
 
 
@@ -346,6 +347,8 @@ def preparation(number: RecordID):
 def pdf(number: RecordID):
     with engine.begin() as c:
         c.exec_driver_sql("begin immediate")
+        if rows(c, "select doc from bill where doc=?", number):
+            return capital.invoice_file(c, number, "pdf")
         if rows(c, "select doc from studio where doc=?", number):
             return studio.download(c, studio.permission(c, 1), number, "pdf")
         d = rows(
@@ -449,7 +452,7 @@ def ledger():
     with engine.connect() as c:
         return rows(
             c,
-            "select d.id,b.name,d.cents,coalesce(sum(p.cents),0) paid from document d join business b on b.id=d.bid left join payment p on p.invoice=d.id where d.kind='Invoice' group by d.id order by d.id desc",
+            "select d.id,b.name,d.cents,coalesce(sum(p.cents),0) paid from document d join business b on b.id=d.bid left join payment p on p.invoice=d.id where d.kind='Invoice' and not exists(select 1 from bill where doc=d.id) group by d.id order by d.id desc",
         )
 
 
@@ -461,9 +464,18 @@ def pay(number: RecordID, p: Payment):
         c.exec_driver_sql("begin immediate")
         found = rows(
             c,
-            "select bid,cents-coalesce((select sum(cents) from payment where invoice=?),0) balance from document where id=? and kind='Invoice'",
+            "select bid,cents-coalesce((select sum(cents) from payment where invoice=?),0) balance from document where id=? and kind='Invoice' and not exists(select 1 from bill where doc=document.id)",
             number,
             number,
+        )
+        require(
+            not rows(
+                c,
+                "select id from receipt where ref=? union all select id from payment where reference=? collate nocase",
+                p.reference.strip(),
+                p.reference.strip(),
+            ),
+            "Duplicate payment reference",
         )
         require(
             found and found[0]["balance"] >= cents, "Missing invoice or overpayment"
@@ -482,4 +494,5 @@ app.include_router(api)
 app.include_router(sales.router)
 app.include_router(studio.router)
 app.include_router(autopilot.router)
+app.include_router(capital.router)
 app.mount("/", StaticFiles(directory="frontend/dist", html=True, check_dir=False))

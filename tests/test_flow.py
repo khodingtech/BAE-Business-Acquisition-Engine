@@ -287,7 +287,7 @@ def test_migrate_twice_and_filter(business_record):
     with engine.connect() as c:
         assert (
             c.exec_driver_sql("select version_num from alembic_version").scalar()
-            == "007"
+            == "008"
         )
         assert c.exec_driver_sql("pragma journal_mode").scalar() == "wal"
         assert c.exec_driver_sql("pragma foreign_keys").scalar() == 1
@@ -842,7 +842,7 @@ def test_intelligence_upgrade(tmp_path):
     db.close()
     subprocess.run([sys.executable, "-m", "backend.db"], env=env, check=True)
     db = sqlite3.connect(env["KH_DB"])
-    assert db.execute("select version_num from alembic_version").fetchone()[0] == "007"
+    assert db.execute("select version_num from alembic_version").fetchone()[0] == "008"
     assert (
         db.execute("select count(*) from activity where kind='Website'").fetchone()[0]
         == 1
@@ -1935,7 +1935,7 @@ def test_pilot_upgrade(tmp_path):
     subprocess.run([sys.executable, "-m", "backend.db"], env=env, check=True)
     with ap.closing(sqlite3.connect(env["KH_DB"])) as db:
         assert db.execute("select version_num from alembic_version").fetchone() == (
-            "007",
+            "008",
         )
         assert db.execute("select name from business").fetchone() == ("Synthetic",)
         assert db.execute("select request from job").fetchone() == ("old",)
@@ -2020,3 +2020,456 @@ def test_pilot_interrupted_audit(qualified):
     assert details(i)["run"]["state"] == "COMPLETED"
     with engine.connect() as c:
         assert ap.one(c, "select count(*) from audit") == 1
+
+
+from backend import capital as cap
+from datetime import timedelta
+
+day8 = cap.today()
+now8 = str(day8)
+
+
+def finance(path, expected=200, **kw):
+    r = client.post("/capital/" + path, json=kw)
+    assert r.status_code == expected, r.text
+    return r.json()
+
+
+def report8(name, **kw):
+    r = client.get(
+        "/capital/report", params=dict(name=name, start="1900-01-01", end=now8) | kw
+    )
+    assert r.status_code == 200, r.text
+    return r.json()["rows"]
+
+
+def invoice8(expected=200, **kw):
+    return finance(
+        "invoice",
+        expected,
+        **(
+            dict(
+                bid=1,
+                ref="INV-test",
+                dated=now8,
+                due=now8,
+                terms="Synthetic",
+                items=[dict(label="Fixture", unit="100.01")],
+            )
+            | kw
+        ),
+    )
+
+
+def decide8(i, action, expected=200, **kw):
+    return finance(
+        "decision",
+        expected,
+        **(dict(id=i, action=action, evidence="Synthetic evidence") | kw),
+    )
+
+
+def issue8(i):
+    for s in ("Submit", "Approve", "Issue"):
+        decide8(i, s)
+    return i
+
+
+def claim8(n, doc=None, ref="payment", expected=200):
+    return finance(
+        "receipt",
+        expected,
+        bid=1,
+        doc=doc,
+        amount=n,
+        dated=now8,
+        method="EFT",
+        ref=ref,
+        evidence="test",
+    )
+
+
+def expense8(**kw):
+    return finance(
+        "expense",
+        **(
+            dict(
+                bid=1,
+                category="Software",
+                amount="10.21",
+                dated=now8,
+                supplier="=example",
+                purpose="Synthetic",
+                ref="expense",
+            )
+            | kw
+        ),
+    )
+
+
+def test_capital_invoice(business_record):
+    i = invoice8()
+    invoice8(409)
+    decide8(i, "Issue", 409)
+    assert not report8("Overview")[0]["invoiced"]
+    assert (
+        client.post(f"/api/payment/{i}", json=dict(amount=1, reference="X")).status_code
+        == 400
+    )
+    issue8(i)
+    decide8(i, "Cancel", 409)
+    assert (
+        client.post(f"/api/payment/{i}", json=dict(amount=1, reference="X")).status_code
+        == 400
+    )
+    assert client.get(f"/capital/file?doc={i}&fmt=pdf").content.startswith(b"%PDF")
+    assert "INV-000001" in client.get(f"/capital/file?doc={i}&fmt=html").text
+    from sqlalchemy.exc import IntegrityError
+
+    with pytest.raises(IntegrityError), engine.begin() as c:
+        c.exec_driver_sql("update bill set due='2000-01-01'")
+    assert invoice8(ref="second") > i
+
+
+def test_capital_tax_and_lines(business_record):
+    studio("brand", 400, name="Fixture", vat="15")
+    studio("brand", name="Fixture", vat="15", tax_reference="fixture")
+    issue8(
+        invoice8(
+            items=[
+                dict(label="Service", quantity=2, unit="5.10", discount=".10"),
+                dict(label="Ads", kind="Advertising", unit="25"),
+                dict(label="Third", kind="Third party", unit="2"),
+                dict(label="Optional", optional=True, unit="100"),
+            ]
+        )
+    )
+    r = report8("Overview")[0]
+    assert (
+        r["agency"],
+        r["tax"],
+        r["advertising"],
+        r["third_party"],
+        r["invoiced"],
+    ) == (1010, 152, 2500, 200, 3862)
+    invoice8(422, ref="bad", items=[dict(label="Bad", unit="1.111")])
+
+
+def test_capital_reconcile(business_record):
+    i = issue8(invoice8())
+    finance("opening", amount="50")
+    r = claim8("20", i)
+    claim8("20", i, "PAYMENT", 409)
+    assert report8("Overview")[0]["receipts"] == 0
+    pid = decide8(r, "Verify")
+    decide8(r, "Verify", 404)
+    assert report8("Invoices")[0]["state"] == "PARTIALLY_PAID"
+    p = decide8(claim8("100", None, "unapplied"), "Verify")
+    finance("allocate", pid=p, doc=i, amount="80.01", ref="alloc")
+    finance("allocate", 409, pid=p, doc=i, amount="80.01", ref="alloc")
+    assert report8("Invoices")[0]["state"] == "PAID"
+    assert report8("Overview")[0]["unallocated"] == 1999
+    for k, n, doc, amount in [
+        ("Refund", p, None, "19.99"),
+        ("Reversal", pid, i, "10"),
+        ("Credit", None, i, "10"),
+    ]:
+        a = finance(
+            "adjust", kind=k, doc=doc, pid=n, amount=amount, ref=k, reason="Synthetic"
+        )
+        decide8(a, "Approve correction")
+        decide8(a, "Approve correction", 404)
+    finance(
+        "adjust", 409, kind="Refund", pid=p, amount=1, ref="excess", reason="fixture"
+    )
+    finance(
+        "adjust", 409, kind="Credit", doc=i, amount=1, ref="excess", reason="fixture"
+    )
+    summary = report8("Overview")[0]
+    assert summary["outstanding"] == summary["unallocated"] == 0
+    assert (
+        summary["credits"] == 1000
+        and summary["movement"] == 9001
+        and summary["closing"] == 14001
+    )
+    assert report8("Invoices")[0]["state"] == "CREDITED"
+
+
+def test_capital_overpayment(business_record):
+    i = issue8(invoice8())
+    decide8(claim8("101.01", i), "Verify")
+    assert report8("Payments")[0]["free_now"] == 100
+    assert report8("Overview")[0]["outstanding"] == 0
+
+
+def test_capital_expenses(business_record):
+    issue8(invoice8())
+    assert report8("Profitability")[0]["estimated_profit"] is None
+    finance("budget", month=str(day8.replace(day=1)), category="Software", amount=10)
+    s = expense8()
+    assert not report8("Overview")[0]["incurred"]
+    decide8(s, "Approve expense")
+    assert report8("Overview")[0]["incurred"] == 1021
+    assert not report8("Overview")[0]["expenses"]
+    decide8(s, "Pay expense", paid=now8)
+    decide8(s, "Pay expense", 409, paid=now8)
+    assert report8("Overview")[0]["movement"] == -1021
+    assert report8("Profitability")[0]["estimated_profit"] == 8980
+    assert report8("Budgets")[0]["warning"] == "Over budget"
+    assert cap.clean(" =1").startswith("'")
+
+
+@pytest.mark.parametrize(
+    "days,age",
+    [(0, "Not yet due"), (1, "1–30"), (31, "31–60"), (61, "61–90"), (91, "91+")],
+)
+def test_capital_age(business_record, days, age):
+    due = str(day8 - timedelta(days=days))
+    issue8(invoice8(dated=due, due=due))
+    assert report8("Receivables")[0]["age"] == age
+
+
+def test_capital_permissions(rep):
+    assert client.get("/capital/config").status_code == 403
+    assert (
+        client.get(
+            f"/capital/report?name=Expenses&fmt=csv&start={now8}&end={now8}"
+        ).status_code
+        == 403
+    )
+    invoice8(403)
+    assert TestClient(app).get("/capital/config").status_code == 401
+
+
+def test_capital_scenario(business_record):
+    before = report8("Executive")
+    r = finance(
+        "scenario",
+        name="Base",
+        customers=2,
+        monthly=100,
+        retention=100,
+        collection=50,
+        operating=10,
+        delivery_per_client=20,
+        acquisition=10,
+        months=2,
+    )
+    assert r["movement"] == 9000 and report8("Executive") == before
+    for fmt in ["pdf", "csv", "html"]:
+        r = client.get(
+            f"/capital/report?name=Executive&fmt={fmt}&start={now8}&end={now8}"
+        )
+        assert r.status_code == 200 and len(r.content) > 100
+
+
+def onboard8():
+    o = sales(
+        "offer",
+        bid=1,
+        kind="Initial",
+        amount="100.01",
+        discount="0",
+        months=12,
+        scope="Fixture",
+        terms="test",
+        expiry="2099-01-01",
+    )
+    for s in ["Approved", "Accepted"]:
+        sales("decision", id=o, bid=1, status=s, reference="Synthetic acceptance")
+    sales(
+        "move",
+        bid=1,
+        stage="Closed won",
+        previous=read_sales("profile?bid=1")["business"]["stage"],
+        offer=o,
+    )
+    sales(
+        "onboard",
+        bid=1,
+        id=o,
+        approved=True,
+        manager=1,
+        start=str(day8.replace(day=1)),
+        renewal=str(day8 + timedelta(days=365)),
+        handover="fixture",
+    )
+    for task in read_sales("tasks"):
+        if task["kind"] == "Onboarding":
+            sales("progress", id=task["id"], state="COMPLETED")
+    sales("client", bid=1, status="ACTIVE", reason="fixture")
+    return o
+
+
+def test_capital_end_to_end(qualified):
+    p = draft("Proposal", body="Synthetic scope and delivery terms for review")
+    for state in ("PENDING_APPROVAL", "APPROVED"):
+        decide_doc(p, state)
+    q = draft(
+        "Quotation",
+        body="Synthetic accepted terms",
+        items=[dict(label="Fixture", unit="100.01")],
+    )
+    invoice8(404, quote=q, items=[])
+    for state in ("PENDING_APPROVAL", "APPROVED", "ISSUED", "ACCEPTED"):
+        decide_doc(q, state)
+    o = onboard8()
+    i = issue8(invoice8(quote=q, items=[], contract=o))
+    invoice8(409, quote=q, items=[], ref="again")
+    decide8(claim8("100.01", i), "Verify")
+    summary = report8("Executive")[0]
+    assert (
+        summary["invoiced"] == summary["receipts"] == 10001
+        and not summary["outstanding"]
+    )
+    assert summary["active_clients_now"] == 1
+
+
+def test_capital_recurring(business_record):
+    from automation.worker import recover
+
+    onboard8()
+    plan = finance(
+        "plan",
+        bid=1,
+        first=str(day8.replace(day=1)),
+        last=str(day8 + timedelta(days=300)),
+        monthly="100",
+        setup="10",
+        ref="billing",
+        service="Fixture",
+        agreement="fixture",
+    )
+    i = launch_flow("F01")
+    with engine.begin() as c:
+        c.exec_driver_sql("update job set state='RUNNING' where id=?", (i,))
+        ap.claim(c, i)
+        tx = c.begin_nested()
+        cap.recurring(c, {"id": 1, "rights": ["all"]})
+        tx.rollback()
+    recover()
+    for _ in range(25):
+        dispatch_one()
+        if details(i)["run"]["finished"]:
+            break
+    assert details(i)["run"]["state"] == "COMPLETED", details(i)
+    with engine.begin() as c:
+        assert not cap.recurring(c, {"id": 1, "rights": ["all"]})["drafts"]
+    assert len(report8("Invoices")) == 1 and report8("Invoices")[0]["cents"] == 11000
+    decide8(plan, "Pause")
+    decide8(1, "Submit")
+    decide8(1, "Approve", 409)
+
+
+@pytest.mark.parametrize("code", "F02 F03 F04 F05 F06 F07 F08".split())
+def test_capital_pilot(business_record, code):
+    for _ in range(2):
+        i = launch_flow(code)
+        dispatch_one()
+        assert details(i)["run"]["state"] == "COMPLETED", details(i)
+    assert len(report8("Saved reports")) == int(code in ("F07", "F08"))
+
+
+def test_capital_migration(tmp_path):
+    import subprocess, sys
+
+    path = tmp_path / "capital.db"
+    env = {**os.environ, "KH_DB": str(path)}
+    subprocess.run(
+        [sys.executable, "-m", "alembic", "upgrade", "007"], env=env, check=True
+    )
+    with ap.closing(ap.sqlite3.connect(path)) as db:
+        db.executescript("""insert into business(name,identity) values('Synthetic','old');
+        insert into document(bid,kind,body,cents) values(1,'Invoice','Legacy',500);
+        insert into payment(invoice,cents,reference) values(1,123,'saved');""")
+    subprocess.run([sys.executable, "-m", "backend.db"], env=env, check=True)
+    with ap.closing(ap.sqlite3.connect(path)) as db:
+        assert db.execute("select cents from net_payment").fetchone() == (123,)
+        assert not db.execute("pragma foreign_key_check").fetchall()
+
+
+def test_capital_services(business_record):
+    issue8(invoice8())
+    a = expense8(service="Fixture", hours="1.50", category="Labour")
+    decide8(a, "Approve expense")
+    row = report8("Services")[0]
+    assert row["agency"] == 10001 and row["labour"] == 1021 and row["hours"] == "1.50"
+    assert row["estimated_profit"] == 8980
+    assert report8("Workload") == []
+
+
+def test_capital_role_isolation(rep):
+    client.headers["Authorization"] = rep
+    i = invoice8()
+    decide8(i, "Submit")
+    sales(
+        "permissions",
+        role="Sales",
+        permissions=["all", "finance", "reports", "record_payment"],
+    )
+    client.headers["Authorization"] = client.post(
+        "/session", json=dict(login="synthetic.rep", password="changed-local-only")
+    ).json()
+    decide8(i, "Approve", 403)
+    assert report8("Invoices")[0]["state"] == "PENDING_APPROVAL"
+    assert client.get("/sales/analytics?export=true").status_code == 403
+    assert (
+        client.get(
+            f"/capital/report?name=Profitability&start={now8}&end={now8}"
+        ).status_code
+        == 403
+    )
+    assert client.get(f"/capital/file?doc={i}&fmt=pdf").status_code == 403
+    r = claim8(1)
+    decide8(r, "Verify", 403)
+    assert not report8("Overview")[0]["receipts"]
+
+
+def test_capital_snapshot(business_record, tmp_path):
+    i = issue8(invoice8())
+    decide8(claim8(10, i), "Verify")
+    job = launch_flow("A28")
+    dispatch_one()
+    assert details(job)["run"]["state"] == "COMPLETED"
+    with engine.connect() as c:
+        src = ap.directory() / ap.one(c, "select filename from snapshot_history")
+    path = tmp_path.resolve() / "capital-restore.db"
+    ap.copy(src, path)
+    ap.verify(path)
+    with ap.closing(ap.sqlite3.connect(path)) as db:
+        assert db.execute("select cents-paid from capital_balance").fetchone() == (
+            9001,
+        )
+
+
+def test_capital_wrong_customer_and_overlap(business_record):
+    post("import", text="name\nOther synthetic", save=True)
+    i = issue8(invoice8())
+    r = finance(
+        "receipt",
+        bid=2,
+        amount=50,
+        dated=now8,
+        method="Cash",
+        ref="fixture",
+        evidence="test",
+    )
+    pid = decide8(r, "Verify")
+    finance("allocate", 409, pid=pid, doc=i, amount=10, ref="fixture")
+    assert report8("Overview")[0]["outstanding"] == 10001
+    finance(
+        "expense",
+        bid=2,
+        amount=5,
+        dated=now8,
+        supplier="fixture",
+        purpose="test",
+        category="Other",
+        ref="fixture",
+    )
+    assert (
+        client.post(
+            "/api/bulk", json=dict(action="erase", ids=[2], confirm=True)
+        ).status_code
+        == 409
+    )

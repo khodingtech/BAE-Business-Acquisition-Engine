@@ -10,6 +10,14 @@ from pydantic import Field, model_validator
 from intelligence.commercial import ID, Input
 
 actions = {
+    "F01": "Recurring invoice drafts",
+    "F02": "Invoices due today",
+    "F03": "Overdue invoice review",
+    "F04": "Reconcile receipts",
+    "F05": "Budget warnings",
+    "F06": "Expense review",
+    "F07": "Previous month finance summary",
+    "F08": "Executive briefing",
     "A02": "Check duplicate websites",
     "A03": "Validate registered identity",
     "A05": "Audit permitted website",
@@ -35,7 +43,13 @@ actions = {
     "Review": "Review draft versions",
     "Ready": "Verify package and consent",
 }
-global_actions = {"A23", "A26", "A27", "A28", "A30"}
+global_actions = {k for k in actions if k.startswith("F")} | {
+    "A23",
+    "A26",
+    "A27",
+    "A28",
+    "A30",
+}
 gates = {"A05", "A12", "A17", "A18", "Review"}
 events = [
     "Manual",

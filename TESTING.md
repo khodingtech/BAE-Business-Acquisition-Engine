@@ -117,3 +117,44 @@ if (Test-Path .\data\local.db) {
 Development Linux AMD EPYC 9V74, 3 logical CPUs, 9.73 GiB visible. Fresh temporary database with 1,000 synthetic businesses and 100 queued single-step runs, three definitions, interrupted claim and simulated timeout. No network audits. In-process imports through migration and first response took 1,178.64 ms. RSS was 88 MB after startup and 89 MB idle with 1% process CPU over four seconds. Median validation 0.032 ms, enqueue 3.154 ms, dashboard 9.553 ms, direct worker tick 6.512 ms and checkpoint plus event commit probe 0.490 ms. Recovery took 1.812 ms, verified backup 125.641 ms and scheduled dispatch through observed completion 1,029.51 ms. Direct calls achieved 87.12 ticks/s with scheduling delays removed. Normal dispatch is capped at one tick per second. Founder laptop measurements remain outstanding.
 
 The first Windows run passed 107 tests and rejected the restore fixture path. The fixture now resolves its temporary directory before creating the file, matching the production backup directory calculation. Path and symlink guards remain intact.
+
+## Day 8 · Capital
+
+Stop the server and open PowerShell at the repository root. For non-default installations substitute the actual source file. Keep the verified snapshot confidential.
+
+~~~powershell
+git pull --ff-only origin main
+if (Test-Path .\data\local.db) {
+  .\.venv\Scripts\python.exe scripts\snapshot.py data\local.db "data\before-day8-$([guid]::NewGuid()).db"
+  if ($LASTEXITCODE) { throw 'Backup failed' }
+}
+.\scripts\install.ps1
+.\.venv\Scripts\playwright.exe install chromium
+.\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe tests\browser.py
+.\.venv\Scripts\python.exe -m scripts.capital_benchmark
+.\scripts\start.ps1
+~~~
+
+Linux locked dependencies, TypeScript build, 134 Python tests (108 prior and 26 additional cases) and Chromium passed. One Starlette TestClient deprecation warning. The browser exercised both the old ledger and Capital including issue, invoice preview, PDF, ageing, a payment claim, verification and the paid state. The synthetic API test progressed from qualification to a reviewed proposal, accepted quotation, accepted offer, onboarding, invoice and full payment. Migration tests populated 007 before upgrading. Interrupted F01 recovery simulated a transaction rollback and repeated dispatch.
+
+Reconciliation test in ZAR. An invoice of 100.01 received 20.00 and a further allocation of 80.01 from a 100.00 receipt. Refunding the unapplied 19.99 and reversing 10.00 from the first allocation gave 90.01 net movement. A credit of 10.00 closed the invoice. Opening 50.00 plus net movement gave 140.01 closing recorded cash. Outstanding and unapplied totals were zero.
+
+Benchmark on Linux AMD EPYC 9V74, 3 logical CPUs, 9.73 GiB visible. Fresh isolated database with 1,000 issued invoices and 1,000 verified payments. Restored 100,000.00 billed, 75,000.00 paid and 25,000.00 outstanding. One additional recurring draft was excluded. No live financial or customer actions.
+
+| Measurement | Milliseconds |
+|---|---:|
+| In-process import, migration and first response | 1013.144 |
+| Draft through issue, median transaction | 1.004 |
+| Claim through allocation, median transaction | 0.729 |
+| Receivables API | 12.045 |
+| Financial overview API | 12.340 |
+| Executive API | 13.502 |
+| Profitability API | 5.769 |
+| Invoice register CSV | 16.805 |
+| Summary PDF | 15.812 |
+| Recurring draft adapter | 1.725 |
+| SQLite snapshot | 26.353 |
+| Restore copy | 22.339 |
+
+RSS was 89 MiB after startup and 92 MiB with the test data. API values are TestClient medians. Transaction timings exclude HTTP and human review. Snapshot timings include SQLite integrity checks. Additional restored document and balance checks ran separately. These are development measurements only.

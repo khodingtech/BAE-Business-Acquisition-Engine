@@ -1,12 +1,12 @@
 # Khoding Technologies · Business Acquisition Engine
 
-Local acquisition workspace for one agency. Development build 0.7.0. Begin with [installation](INSTALLATION.md), then [the operator guide](USER_GUIDE.md). See [verified status](DEVELOPMENT_STATUS.md), [privacy](PRIVACY.md) and [release gaps](LIMITATIONS.md) before using real records.
+Local acquisition workspace for one agency. Development build 0.8.0. Begin with [installation](INSTALLATION.md), then [the operator guide](USER_GUIDE.md). See [verified status](DEVELOPMENT_STATUS.md), [privacy](PRIVACY.md) and [release gaps](LIMITATIONS.md) before using real records.
 
 The React build is served by FastAPI. No SaaS subscription, browser extension, API key or hosted database is required. Initial dependency downloads need internet. Public website checks make individual outbound requests. Local records remain in data/local.db by default.
 
 ## Business discovery
 
-Open Businesses to register records, preview UTF-8 imports and schedule permission-based discovery. Select records to export a CSV, assign categories or set review dates. See [discovery operations](USER_GUIDE.md) and [privacy boundaries](PRIVACY.md). Before upgrading an existing installation, stop the server and follow [backup instructions](DATABASE.md). Startup upgrades the database to revision 007. Use the new version in a separate folder if testing with a copy.
+Open Businesses to register records, preview UTF-8 imports and schedule permission-based discovery. Select records to export a CSV, assign categories or set review dates. See [discovery operations](USER_GUIDE.md) and [privacy boundaries](PRIVACY.md). Before upgrading an existing installation, stop the server and follow [backup instructions](DATABASE.md). Startup upgrades the database to revision 008. Use the new version in a separate folder if testing with a copy.
 
 ## Business intelligence
 
@@ -74,3 +74,9 @@ See the [operator guide](USER_GUIDE.md), [security boundaries](SECURITY.md), [do
 ## Autopilot · 0.7.0
 
 Sign in as owner and open Autopilot → Library → Business Acquisition Autopilot. Start with a single verified business ID and use Dry run before saving. Activate explicitly, then choose Run now. Review the exact site permission, qualified package, document versions and internal task in Runs. Nothing is sent. See [workflow operations](AUTOMATIONS.md), [backup procedure](DATABASE.md) and [controlled validation](docs/REAL_VALIDATION.md). One local application instance must remain running for schedules.
+
+## Capital · 0.8.0
+
+Open Finance → Invoices to start with an accepted Studio quotation or enter line items. Submit, approve and record actual delivery in separate steps. Payments require verification before they change Capital cash flow. The owner can still access the legacy ledger for earlier invoices. Never enter a transaction in both workflows.
+
+[Operator instructions](USER_GUIDE.md) · [Financial controls](SECURITY.md) · [Recurring drafts](AUTOMATIONS.md) · [Benchmark and verification](TESTING.md). Development use only. Management reports are unaudited. Feature development freezes at v0.8.0.

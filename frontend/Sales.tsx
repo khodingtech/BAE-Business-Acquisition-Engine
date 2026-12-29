@@ -580,24 +580,27 @@ export default function Sales({
                   {input("end", "Through", f, "date", true)}
                 </>,
               )}
-              <button
-                onClick={() =>
-                  run(async () => {
-                    const res = await fetch(
-                      "/sales/analytics?export=true&" + new URLSearchParams(f),
-                      { headers: { Authorization: token } },
-                    );
-                    if (!res.ok) throw Error("Export failed");
-                    const a = document.createElement("a");
-                    a.href = URL.createObjectURL(await res.blob());
-                    a.download = "sales.csv";
-                    a.click();
-                    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-                  })
-                }
-              >
-                Export sales CSV
-              </button>
+              {can("export_finance") && (
+                <button
+                  onClick={() =>
+                    run(async () => {
+                      const res = await fetch(
+                        "/sales/analytics?export=true&" +
+                          new URLSearchParams(f),
+                        { headers: { Authorization: token } },
+                      );
+                      if (!res.ok) throw Error("Export failed");
+                      const a = document.createElement("a");
+                      a.href = URL.createObjectURL(await res.blob());
+                      a.download = "sales.csv";
+                      a.click();
+                      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+                    })
+                  }
+                >
+                  Export sales CSV
+                </button>
+              )}
               {Object.entries(d).map(([k, v]) => (
                 <div className="leadrow" key={k}>
                   {k}

@@ -308,6 +308,11 @@ def allowed(c, b, lead):
 
 
 def run_local(c, u, x, b, s, lead):
+    if s.action.startswith("F"):
+        from backend.capital import automate
+
+        check(u["id"] == 1 and "finance" in u["rights"])
+        return automate(c, u, s.action)
     k = s.action
     bid = x["bid"]
     r = x["run"]
@@ -508,6 +513,16 @@ def verify(path):
         )
         for raw, h in db.execute("select data,checksum from edition"):
             check(studio.checksum(raw) == h, "Edition checksum failed", 409)
+        if db.execute("select 1 from sqlite_master where name='bill'").fetchone():
+            for raw, h, n in db.execute(
+                "select snapshot,digest,cents from bill join document on doc=document.id"
+            ):
+                check(
+                    studio.checksum(raw) == h
+                    and json.loads(raw)["totals"]["total"] == n,
+                    "Invoice integrity failed",
+                    409,
+                )
 
 
 def backup(x):

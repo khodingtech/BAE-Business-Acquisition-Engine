@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.0 · Capital
+
+Added controlled invoice issuance, manual receipt verification and allocation, credits, reversals and refunds, expense decisions, recurring drafts, operating budgets, cash flow, profitability estimates, scenarios and executive reports. Added financial grants, report exports and Autopilot F01–F08. Migration 008 retains legacy IDs. Feature development freezes after this milestone.
+
 ## 0.7.0 · Local workflow orchestration
 
 Added versioned workflows, owner approvals, scheduling, checkpoint recovery, notifications, dry runs, backup verification and a master acquisition workflow. Migration 007 preserves the existing queue. See AUTOMATIONS.md for the 22 available templates and deferred integrations.
