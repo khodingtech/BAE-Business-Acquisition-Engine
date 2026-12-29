@@ -27,3 +27,7 @@ $env:KH_DB = "data\validation-$([guid]::NewGuid()).db"
 ## Day 7 controlled workflow
 
 The three candidates above remain unverified. No live workflow was run. After the preceding identity and permission checks, use a separate controlled database with one verified ID and a record limit of one. Open Autopilot → Library → Business Acquisition Autopilot. Choose Dry run. Check the name, actual URL, prerequisites and approval list against the source. Stop on any discrepancy. Record the dry-run date and result separately from synthetic tests. Only activate if the exact website is permitted. Follow AUTOMATIONS.md and review the evidence before accepting any service or pricing. Skip blocked records. Keep all documents in draft and do not contact candidates. Record real findings, unknowns, run ID and review decisions in the protected local workspace.
+
+## Genesis status
+
+VAL-02 remains blocked. The founder supplied names but no independently corroborated identities, approved primary sources or explicit website target permissions. No customer records or communications were generated. Use the above steps only after obtaining that evidence. In CRM confirm the existing opportunity and assignment before preparing drafts. Keep the dry-run log and separate permission to execute with a one-record limit. Stop before delivery, acceptance, billing or any contact.

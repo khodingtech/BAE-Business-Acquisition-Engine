@@ -53,3 +53,28 @@ jobs:
           } finally {
             if (-not $process.HasExited) { $process.Kill($true); $process.WaitForExit() }
           }
+      - name: Verify repeatable source kit and install from extracted ZIP
+        shell: pwsh
+        run: |
+          uv run --locked python scripts/bundle.py
+          if ($LASTEXITCODE) { throw 'Packaging failed' }
+          $zip = Get-Item 'dist/*-Windows-RC.zip'
+          $expected = (Get-Content "$($zip.FullName).sha256").Split(' ')[0]
+          uv run --locked python scripts/bundle.py
+          if ($LASTEXITCODE -or ((Get-FileHash $zip.FullName).Hash -ne $expected)) { throw 'Package mismatch' }
+          $folder = Join-Path $env:RUNNER_TEMP 'Genesis kit'
+          Expand-Archive -LiteralPath $zip.FullName -DestinationPath $folder
+          Set-Location $folder
+          ./scripts/install.ps1
+          $env:KH_DB = Join-Path $env:RUNNER_TEMP "kit-$([guid]::NewGuid()).db"
+          ./.venv/Scripts/python.exe -m backend.db
+          if ($LASTEXITCODE) { throw 'Kit migration failed' }
+          ./.venv/Scripts/python.exe -m alembic current --check-heads
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Genesis-Windows-RC
+          path: |
+            dist/*-Windows-RC.zip
+            dist/*-Windows-RC.zip.sha256
+          if-no-files-found: error
+          retention-days: 7

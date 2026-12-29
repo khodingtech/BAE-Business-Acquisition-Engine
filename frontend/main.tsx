@@ -783,9 +783,15 @@ function Tools({ b, action }: any) {
   );
 }
 function Records({ finance = false }) {
-  const [rows, L] = useState<any[]>([]);
+  const [rows, L] = useState<any[] | null>();
   async function refresh() {
-    L(await api(finance ? "/api/ledger" : "/api/jobs"));
+    L(undefined);
+    try {
+      L(await api(finance ? "/api/ledger" : "/api/jobs"));
+    } catch (error) {
+      L(null);
+      throw error;
+    }
   }
   useEffect(() => {
     run(refresh);
@@ -793,92 +799,108 @@ function Records({ finance = false }) {
   return (
     <>
       <button onClick={() => run(refresh)}>Refresh</button>
-      {finance ? (
-        <h2>
-          Historical balance · verification unknown{" "}
-          {money(rows.reduce((a, b) => a + b.balance, 0))}
-        </h2>
-      ) : (
-        <p>Latest 100 jobs · Johannesburg time</p>
-      )}
-      {!rows.length && (
-        <p>
-          {finance
-            ? "No historical invoices. Use Capital for new transactions"
-            : "Open a business to schedule a task"}
-          .
+      {!rows ? (
+        <p role="status">
+          {rows === null
+            ? "Records unavailable. Use Refresh to try again."
+            : "Loading records…"}
         </p>
-      )}
-      {rows.map((r) => (
-        <section key={r.id}>
-          <h2>
-            {r.name} #{r.id}
-          </h2>
+      ) : (
+        <>
           {finance ? (
-            <>
-              <p>
-                Historical invoice {money(r.cents)} · Recorded{" "}
-                {money(r.recorded)} · Reversals {money(r.reversed)} · Credits{" "}
-                {money(r.credits)} · Balance {money(r.balance)}
-              </p>
-              <p>Unverified historical entries {r.entries || "—"}</p>
-              <details>
-                <summary>Owner correction</summary>
-                <Form
-                  label="Post historical correction"
-                  submit={async (d) => {
-                    if (
-                      !confirm(
-                        "Post a permanent historical correction? This does not move cash.",
-                      )
-                    )
-                      return;
-                    await api("/capital/historical", {
-                      ...d,
-                      doc: r.id,
-                      payment: d.payment || undefined,
-                    });
-                    await refresh();
-                  }}
-                >
-                  <label>
-                    Original payment ID for reversal (blank for invoice credit)
-                    <input name="payment" type="number" min="1" />
-                  </label>
-                  {field("amount", "Correction amount (ZAR)")}
-                  {field("reason", "Correction reason")}
-                  {field("ref", "Unique correction reference")}
-                </Form>
-              </details>
-            </>
+            <h2>
+              Historical balance · verification unknown{" "}
+              {money(rows.reduce((a, b) => a + b.balance, 0))}
+            </h2>
           ) : (
-            <>
-              <p>
-                {r.kind} · {r.state} ·{" "}
-                {new Date(r.due * 1000).toLocaleString("en-ZA", {
-                  timeZone: "Africa/Johannesburg",
-                })}{" "}
-                · Attempts {r.attempts}
-              </p>
-              {r.note}
-              {(r.state === "PENDING" ||
-                (r.kind === "Audit" && r.state === "RUNNING")) && (
-                <button
-                  onClick={() =>
-                    confirm("Cancel this job?") &&
-                    run(async () => {
-                      await api("/api/cancel/" + r.id, {});
-                      await refresh();
-                    })
-                  }
-                >
-                  Cancel
-                </button>
-              )}
-            </>
+            <p>
+              Latest 100 jobs · Johannesburg time. Open Autopilot for workflow
+              steps, approvals and retry details.
+            </p>
           )}
-        </section>
-      ))}
+          {!rows.length && (
+            <p>
+              {finance
+                ? "No historical invoices. Use Capital for new transactions"
+                : "Open a business to schedule a task"}
+              .
+            </p>
+          )}
+          {rows.map((r) => (
+            <section key={r.id}>
+              <h2>
+                {r.name} #{r.id}
+              </h2>
+              {finance ? (
+                <>
+                  <p>
+                    Historical invoice {money(r.cents)} · Recorded{" "}
+                    {money(r.recorded)} · Reversals {money(r.reversed)} ·
+                    Credits {money(r.credits)} · Balance {money(r.balance)}
+                  </p>
+                  <p>Unverified historical entries {r.entries || "—"}</p>
+                  <details>
+                    <summary>Owner correction</summary>
+                    <Form
+                      label="Post historical correction"
+                      submit={async (d) => {
+                        if (
+                          !confirm(
+                            "Post a permanent historical correction? This does not move cash.",
+                          )
+                        )
+                          return;
+                        await api("/capital/historical", {
+                          ...d,
+                          doc: r.id,
+                          payment: d.payment || undefined,
+                        });
+                        await refresh();
+                      }}
+                    >
+                      <label>
+                        Original payment ID for reversal (blank for invoice
+                        credit)
+                        <input name="payment" type="number" min="1" />
+                      </label>
+                      {field("amount", "Correction amount (ZAR)")}
+                      {field("reason", "Correction reason")}
+                      {field("ref", "Unique correction reference")}
+                    </Form>
+                  </details>
+                </>
+              ) : (
+                <>
+                  <p>
+                    {r.kind} · {r.workflow_state ?? r.state} ·{" "}
+                    {new Date(r.due * 1000).toLocaleString("en-ZA", {
+                      timeZone: "Africa/Johannesburg",
+                    })}{" "}
+                    · Attempts {r.attempts}
+                  </p>
+                  {r.note}
+                  {(r.state === "PENDING" ||
+                    (r.kind === "Audit" && r.state === "RUNNING")) && (
+                    <button
+                      onClick={() =>
+                        confirm(
+                          "Request cancellation? Active work may finish at a safe checkpoint.",
+                        ) &&
+                        run(async () => {
+                          await api("/api/cancel/" + r.id, {});
+                          await refresh();
+                        })
+                      }
+                    >
+                      Cancel
+                    </button>
+                  )}
+                </>
+              )}
+            </section>
+          ))}
+        </>
+      )}
     </>
   );
 }

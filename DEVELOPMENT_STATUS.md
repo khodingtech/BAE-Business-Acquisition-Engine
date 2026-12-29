@@ -1,5 +1,8 @@
-# Development status · 0.9.0 RC
+# Development status · 0.9.1 RC
 
+## Day 10 · Genesis
+
+Candidate only. Local 162 cases, Chromium and one hour with 290 completed jobs passed. Follow QUICK_START.md and RELEASE_CHECKLIST.md. Migration head remains 009. Production approval withheld. The financial, privacy and deployment restrictions remain in force. Check the exact tagged commit against the Windows Verify run and its Genesis-Windows-RC artifact.
 ## Day 9 · Fortress
 
 Feature freeze continues. Local verification passed with 161 tests. Review [evidence](AUDIT_FINDINGS.md) and [production blockers](RELEASE_CHECKLIST.md). Check Windows Verify for the exact commit before tagging. No production authorisation.

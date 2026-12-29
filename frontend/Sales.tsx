@@ -498,7 +498,15 @@ export default function Sales({
               {!d.total && (
                 <p>No matching records. Register or assign a business first.</p>
               )}
-              <div className="overflow-x-auto">
+              {kanban && (
+                <p>Scroll sideways to see all stages or choose Table view.</p>
+              )}
+              <div
+                className="overflow-x-auto"
+                role="region"
+                aria-label="Sales pipeline records"
+                tabIndex={0}
+              >
                 {kanban ? (
                   <div className="flex gap-3">
                     {d.stages.map((s: string) => (

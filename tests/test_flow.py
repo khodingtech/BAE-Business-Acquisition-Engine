@@ -2881,3 +2881,16 @@ def test_fortress_backup_no_overwrite(business_record, tmp_path):
     with pytest.raises(FileExistsError):
         ap.copy(engine.url.database, f)
     assert f.read_bytes() == b"preserve"
+
+
+def test_jobs_keep_workflow_status(signed_in, monkeypatch):
+    def unavailable(*args):
+        raise TimeoutError
+
+    monkeypatch.setattr(ap, "run_local", unavailable)
+    run = launch_flow("A30", retries=1)
+    dispatch_one()
+    record = next(r for r in client.get("/api/jobs").json() if r["id"] == run)
+    assert record["state"] == "PENDING"
+    assert record["workflow_state"] == "RETRY_SCHEDULED"
+    assert record["workflow_state"] == details(run)["run"]["state"]

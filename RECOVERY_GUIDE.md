@@ -23,3 +23,7 @@ $env:KH_DB = $copy
 ~~~
 
 Compare IDs, approvals, document contents, pending jobs and balances. Stop before reconnecting. Ignore incomplete .partial files. Never remove an active .instance lock. If checks fail retain all originals and investigate before restarting. To roll back, use a fresh copy of the pre-upgrade backup only, run git worktree add --detach ..\bae-v080 v0.8.0 from the repository, enter that folder and repeat installation using the old code. Select the absolute restored pre-upgrade path via KH_DB before startup. Never open revision 009 with older code. Reconcile later changes manually before any cutover.
+
+## Roll back 0.9.1 to 0.9.0
+
+Use the retained v0.9.0 installation or create a separate checkout with git worktree add --detach ..\bae-v090 v0.9.0. Use the same procedure with a fresh restored copy of the matching pre-0.9.1 backup. Both candidates use revision 009. Do not follow the v0.8.0 example for a revision 009 file. Do not merge payment rows by hand.

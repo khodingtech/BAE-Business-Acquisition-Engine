@@ -14,3 +14,11 @@ One OS lock per database now covers migration and app recovery. Tests include co
 
 Network review covered public IPv4 resolution and pinning, TLS hostname, redirects, robots restrictions, response limits and offline Chromium cleanup. System DNS may outlast cooperative time limits. Browser verification exercises selected workflows and narrow and wide layouts. An exhaustive manual pass remains open.
 During local Chromium testing the scheduler skipped two ticks while the sole worker was occupied. Review actual run states after delays.
+
+## Day 10 · Candidate corrections
+
+Observed a display mismatch at the boundary between the general jobs list and the workflow runner. The scheduler intentionally maps retries to pending and completion with errors to completed. The recent jobs endpoint now also returns the exact workflow state. The UI displays it when present. A timeout regression compares the two views. Ledger and recent job loads now distinguish loading, failure and empty records. Pipeline overflow is keyboard focusable with guidance to switch to table view. Singular finance results use the correct label.
+
+Inspected local Chromium captures of Overview, Businesses, Automations, Intelligence, Lead intelligence, Sales CRM, Team, Document Studio, Autopilot, Finance, Executive and Legacy ledger. These were desktop first-use views in a temporary workspace. At 375 CSS pixels the same screens stayed within the page width. The expanded browser suite also exercises populated cross-module workflows. No claim of exhaustive accessibility, device or employee usability certification. Two scheduler ticks were skipped while a worker was busy during the separate local browser run. No duplicate worker was launched. Check the extended test separately.
+
+The advisory remains unresolved. No external business identities or website permissions were provided for validation. The candidate does not grant deployment, acceptance or outreach authority.

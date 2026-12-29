@@ -1,4 +1,4 @@
-# 0.9.0 engineering candidate
+# 0.9.1 engineering candidate
 
 Production is blocked. Record reviewer, date, exact commit and evidence for each open gate. A passing build cannot grant release approval.
 
@@ -9,10 +9,10 @@ Production is blocked. Record reviewer, date, exact commit and evidence for each
 | PERM-01 | P0 | Shared eligibility regression checks passed. Review consent sources and access grants before use. |
 | SEC-01 | P0 | Open Pillow advisory. Require verified fix or separate documented founder decision. |
 | DATA-01 | P0 | Open until Windows access restrictions, disk protection and independent restore are verified. |
-| AUTO-01 | P1 | Bounded soak passed. Repeat with longer runtime, missed schedules and normal backup retention on target hardware. |
+| AUTO-01 | P1 | 3,600.67 seconds passed with 290 distinct completions and verified restore. Target hardware and overnight testing remain open. |
 | VAL-01 | P0 | Founder Windows 11 acceptance pending. |
 | VAL-02 | P0 | Permitted real business validation pending. |
-| QA-01 | P0 | Local integration passed. Confirm Windows Verify on candidate SHA and complete manual usability pass. |
+| QA-01 | P0 | Check Windows Verify on the exact SHA. Principal screens reviewed. Founder walkthrough pending. |
 | Founder release approval | P0 | Withheld. No v1 release. |
 
 P2 follow-up includes broader viewport and assistive technology coverage. See [findings](AUDIT_FINDINGS.md).

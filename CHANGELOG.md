@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.9.1 · Genesis release candidate
+
+Fixed the recent jobs view to show the actual workflow state including retry and partial failure. Separated loading, unavailable and empty ledger states. Improved keyboard access to pipeline stages, clarified navigation and corrected singular result labels. Added narrow-screen regression checks, an extended stability option and a reproducible source kit with Windows extraction and installation checks. No database change. SEC-01 and founder gates remain open.
 ## 0.9.0 · Fortress release candidate
 
 Revision 009 separates unverified historical balances from verified receipts. Retired legacy financial writes and outreach creation. Unified contact eligibility, guarded worker startup, hardened backup publication and expanded CI, recovery and browser checks.

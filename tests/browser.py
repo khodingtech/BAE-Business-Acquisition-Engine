@@ -66,6 +66,35 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
         expect(page.locator("body")).to_have_class("dark")
         click("Theme")
         expect(page.locator("body")).not_to_have_class("dark")
+        for screen in [
+            "Businesses",
+            "Automations",
+            "Intelligence",
+            "Lead intelligence",
+            "Sales CRM",
+            "Team",
+            "Document Studio",
+            "Autopilot",
+            "Finance",
+            "Executive",
+            "Legacy ledger",
+            "Overview",
+        ]:
+            page.set_viewport_size({"width": 375, "height": 720})
+            page.get_by_role("button", name=screen, exact=True).first.click()
+            if screen == "Sales CRM":
+                expect(
+                    page.get_by_role("region", name="Sales pipeline records")
+                ).to_have_attribute("tabindex", "0")
+            if screen == "Automations":
+                expect(page.get_by_text("Latest 100 jobs", exact=False)).to_be_visible()
+            if screen == "Executive":
+                expect(page.get_by_text("1 result · 1–1", exact=True)).to_be_visible()
+            page.wait_for_load_state("networkidle")
+            assert page.evaluate(
+                "document.documentElement.scrollWidth <= innerWidth"
+            ), screen
+        page.set_viewport_size({"width": 1280, "height": 800})
         click("Add businesses")
         fill("Business name", "Synthetic")
         fill("Website URL", "http://127.0.0.1")

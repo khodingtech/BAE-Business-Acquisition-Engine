@@ -29,3 +29,6 @@ Stop all instances. Follow DATABASE.md to snapshot 006 before starting 007. Use 
 
 Stop all instances. Follow TESTING.md for the pre-upgrade backup and Windows verification commands. Trial the migration on a copy using KH_DB as documented in DATABASE.md. Start applies 009. Compare earlier owner ledger totals and review Team permissions before use. No service or additional paid dependency is required.
 Use [the acceptance steps](FOUNDER_ACCEPTANCE.md) before upgrading live records. Use local NTFS storage supporting hard links and run only one server per database.
+
+## 0.9.1 candidate
+Use [Quick start](QUICK_START.md) for verified kit extraction and setup. The 0.9.0 to 0.9.1 update retains revision 009. Back up before upgrading and install in a new folder. Keep the previous folder and original snapshot until recovery and comparison checks pass.

@@ -409,7 +409,7 @@ def jobs():
     with engine.connect() as c:
         return rows(
             c,
-            "select j.*,coalesce(b.name,f.url,j.kind) name from job j left join business b on b.id=j.bid left join feed f on f.id=j.feed_id order by j.updated desc,j.id desc limit 100",
+            "select j.*,w.state workflow_state,coalesce(b.name,f.url,j.kind) name from job j left join flight w on w.id=j.id left join business b on b.id=j.bid left join feed f on f.id=j.feed_id order by j.updated desc,j.id desc limit 100",
         )
 
 

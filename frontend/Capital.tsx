@@ -633,7 +633,8 @@ export default function Capital({
               : data && (
                   <>
                     <strong>
-                      {data.total} results · {data.total ? offset + 1 : 0}–
+                      {data.total} {data.total === 1 ? "result" : "results"} ·{" "}
+                      {data.total ? offset + 1 : 0}–
                       {Math.min(offset + 25, data.total)}
                     </strong>
                     {!!data.total && has("export_finance") && (

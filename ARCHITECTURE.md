@@ -15,3 +15,9 @@ automation/definitions.py validates a closed action vocabulary and backwards-onl
 ## Capital
 
 The finance router uses the same authenticated SQLite transaction as CRM. It reuses the Studio Line schema, totals, branding, export renderer and bounded worker. The shared document and payment IDs remain authoritative. Bill snapshots capture pricing once. The posting path separates claims, confirmed cash, allocated funds and compensating entries. Report queries distinguish period flows and end-date balances. The eight finance adapters run within the existing Autopilot checkpoint transaction. No payment gateway, bank account access or second scheduler exists.
+
+## Genesis release boundary
+
+Schema 009 keeps legacy transactions separate from Capital verification and stores owner adjustments additively. The shared eligibility module gates outreach. The OS sidecar lock covers one application instance per local database. A job has a scheduler state and may have a more detailed workflow state. The recent jobs screen prefers the latter. Snapshots capture the canonical SQLite contents, including documents, and clear session tokens.
+
+The release kit is an allowlisted Git source snapshot with both lockfiles. The builder reads staged blobs, fixes ZIP timestamps and ordering and writes a SHA-256 sidecar. Rebuild from a clean tagged checkout with Python 3.12 using python scripts/bundle.py. Source kit generation requires Git. Use the checksum from the verified build as an independent reference. Local installation builds frontend assets and downloads locked dependencies.
