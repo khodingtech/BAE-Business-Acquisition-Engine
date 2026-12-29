@@ -91,7 +91,9 @@ def recommendations(c, bid, items):
     return result
 
 
-def qualify(b, review, score, matches, stale, duplicate, has_package, outcome):
+def qualify(
+    b, review, score, matches, stale, duplicate, has_package, outcome, eligible
+):
     customer = b["stage"] in ("Active client", "Closed won") or outcome == "Accepted"
     state = "Unqualified"
     reasons = []
@@ -103,7 +105,8 @@ def qualify(b, review, score, matches, stale, duplicate, has_package, outcome):
     )
     contact = bool(b["contact"] and review.get("published"))
     permitted = bool(
-        not restricted
+        eligible
+        and not restricted
         and review.get("permission") == "Consent"
         and review.get("preference") in ("Email", "Phone")
         and contact

@@ -127,6 +127,7 @@ def test_jobs(
 ):
     from automation.worker import tick, recover
 
+    consent9()
     for _ in range(2):
         post(
             "jobs/1",
@@ -148,9 +149,11 @@ def test_jobs(
 def test_ledger(
     business_record,
 ):
-    n = post("document/1", kind="Invoice", approved=True, amount="12.01", body="Test")
-    post("payment/" + str(n), amount="12.00", reference="A")
-    assert client.get("/api/ledger").json()[0]["paid"] == 1200
+    n = issue8(invoice8(items=[dict(label="Test", unit="12.01")]))
+    decide8(claim8("12.00", n, "A"), "Verify")
+    assert report8("Invoices")[0]["paid"] == 1200
+    assert report8("Invoices")[0]["balance"] == 1
+    assert not client.get("/api/ledger").json()
     assert (
         client.post(
             "/api/payment/" + str(n), json=dict(amount=1, reference="B")
@@ -164,8 +167,8 @@ def test_restore(business_record, tmp_path):
     from scripts.snapshot import copy
     import sqlite3
 
-    n = post("document/1", kind="Invoice", approved=True, amount="12.00", body="test")
-    post("payment/" + str(n), amount="12.00", reference="restore")
+    n = issue8(invoice8(items=[dict(label="Test", unit="12.00")]))
+    decide8(claim8("12.00", n, "restore"), "Verify")
     copy(os.environ["KH_DB"], tmp_path / "backup")
     copy(tmp_path / "backup", tmp_path / "restored")
     db = sqlite3.connect(tmp_path / "restored")
@@ -227,7 +230,7 @@ def test_network_failure(business_record, monkeypatch):
 def test_privacy():
     from connectors.files import valid_url
 
-    assert not valid_url("https://user:pass@example.org")
+    assert not valid_url("https://" + "user:pass@example.org")
     assert not valid_url("https://example.org/?token=secret")
     assert "short" not in client.post("/session", json=dict(password="short")).text
     check()
@@ -287,7 +290,7 @@ def test_migrate_twice_and_filter(business_record):
     with engine.connect() as c:
         assert (
             c.exec_driver_sql("select version_num from alembic_version").scalar()
-            == "008"
+            == "009"
         )
         assert c.exec_driver_sql("pragma journal_mode").scalar() == "wal"
         assert c.exec_driver_sql("pragma foreign_keys").scalar() == 1
@@ -316,10 +319,10 @@ def test_cancel_and_conflict(business_record):
 
 
 def test_payment_validation(business_record):
-    n = post("document/1", kind="Invoice", body="test", approved=True, amount="10.00")
-    for ref in ["  ", " A ", "A"]:
-        r = client.post(f"/api/payment/{n}", json=dict(reference=ref, amount="0.01"))
-        assert r.status_code == (200 if ref == " A " else 400)
+    n = issue8(invoice8(items=[dict(label="Test", unit="10")]))
+    claim8(".01", n, "  ", 422)
+    decide8(claim8(".01", n, " A "), "Verify")
+    claim8(".01", n, "A", 409)
     assert client.get("/api/overview").json()["received"] == 1
 
 
@@ -842,7 +845,7 @@ def test_intelligence_upgrade(tmp_path):
     db.close()
     subprocess.run([sys.executable, "-m", "backend.db"], env=env, check=True)
     db = sqlite3.connect(env["KH_DB"])
-    assert db.execute("select version_num from alembic_version").fetchone()[0] == "008"
+    assert db.execute("select version_num from alembic_version").fetchone()[0] == "009"
     assert (
         db.execute("select count(*) from activity where kind='Website'").fetchone()[0]
         == 1
@@ -905,6 +908,7 @@ def qualified(business_record, public_pages):
         permission_reference="test",
         reason="synthetic",
     )
+    consent9()
     post("leads/review/1", **review)
     assert lead()["lead"]["state"] == "High-priority opportunity", lead()["lead"]
     return review
@@ -1227,6 +1231,11 @@ def test_sales_suppression(business_record):
     sales(
         "contact",
         **dict(d, id=cid, permission="Consent", verified="2020-01-01", proof="test"),
+    )
+    sales("task", 409, **task)
+    sales(
+        "contact",
+        **dict(d, id=cid, permission="Consent", verified=now8, proof="updated"),
     )
     sales("task", **task)
     sales("contact", **dict(d, id=cid, permission="Opt-out"))
@@ -1935,7 +1944,7 @@ def test_pilot_upgrade(tmp_path):
     subprocess.run([sys.executable, "-m", "backend.db"], env=env, check=True)
     with ap.closing(sqlite3.connect(env["KH_DB"])) as db:
         assert db.execute("select version_num from alembic_version").fetchone() == (
-            "008",
+            "009",
         )
         assert db.execute("select name from business").fetchone() == ("Synthetic",)
         assert db.execute("select request from job").fetchone() == ("old",)
@@ -2473,3 +2482,402 @@ def test_capital_wrong_customer_and_overlap(business_record):
         ).status_code
         == 409
     )
+
+
+def consent9():
+    return sales(
+        "contact",
+        bid=1,
+        label="Synthetic",
+        source="Synthetic",
+        preference="Email",
+        email="test@example.org",
+        verified=now8,
+        permission="Consent",
+        proof="Synthetic only",
+    )
+
+
+def test_fortress_retired(business_record):
+    for kind in ("Invoice", "Outreach"):
+        assert client.post(
+            "/api/document/1",
+            json=dict(kind=kind, body="fixture", amount=10, approved=True),
+        ).status_code in (400, 403)
+    assert (
+        client.post("/api/payment/1", json=dict(amount=10, reference="x")).status_code
+        == 400
+    )
+    with engine.connect() as c:
+        assert not ap.one(c, "select count(*) from document")
+        assert not ap.one(c, "select count(*) from payment")
+
+
+@pytest.mark.parametrize("revision", ["007", "008"])
+def test_fortress_legacy(revision, tmp_path):
+    import subprocess, sys
+
+    path = tmp_path / "prev.db"
+    env = {**os.environ, "KH_DB": str(path)}
+    subprocess.run(
+        [sys.executable, "-m", "alembic", "upgrade", revision], env=env, check=True
+    )
+    with ap.closing(ap.sqlite3.connect(path)) as db:
+        db.executescript("""insert into business(name,identity) values('Synthetic','old');
+        insert into document(bid,kind,body,cents) values(1,'Invoice','Legacy',10000);
+        insert into payment(invoice,cents,reference) values(1,7500,'historical');""")
+    subprocess.run([sys.executable, "-m", "backend.db"], env=env, check=True)
+    engine.dispose()
+    with (
+        ap.closing(ap.sqlite3.connect(path)) as src,
+        ap.closing(ap.sqlite3.connect(engine.url.database)) as dst,
+    ):
+        src.backup(dst)
+    client.headers["Authorization"] = client.post(
+        "/session", json=dict(agency="Test", password="synthetic test only")
+    ).json()
+    assert client.get("/api/ledger").json()[0]["balance"] == 2500
+    assert not client.get("/api/overview").json()["received"]
+    assert not report8("Overview")[0]["receipts"]
+    assert not read_sales("analytics")["Invoiced (cents)"]
+    assert not read_sales("profile?bid=1")["billing"][0]["paid"]
+    claim8(10, None, "HISTORICAL", 409)
+    finance("historical", doc=1, payment=1, amount="5", reason="fixture", ref="one")
+    finance("historical", doc=1, amount="30", reason="fixture", ref="two")
+    finance("historical", 409, doc=1, amount="1", reason="fixture", ref="three")
+    assert client.get("/api/ledger").json()[0]["balance"] == 0
+    doc = issue8(invoice8())
+    assert doc == 2
+    decide8(claim8("100.01", doc), "Verify")
+    assert read_sales("analytics")["Received (cents)"] == 10001
+    assert read_sales("profile?bid=1")["billing"][0]["paid"] == 10001
+    with engine.connect() as c:
+        assert ap.one(c, "select cents from payment where id=1") == 7500
+        assert ap.one(c, "select count(*) from historical_adjustment") == 2
+
+
+def test_fortress_concurrent(business_record):
+    from concurrent.futures import ThreadPoolExecutor
+
+    doc = issue8(invoice8())
+    claim = claim8("100.01", doc)
+
+    def verify(_):
+        return (
+            TestClient(app, headers={"Authorization": client.headers["Authorization"]})
+            .post(
+                "/capital/decision",
+                json=dict(id=claim, action="Verify", evidence="fixture"),
+            )
+            .status_code
+        )
+
+    with ThreadPoolExecutor(2) as pool:
+        assert sorted(pool.map(verify, range(2))) == [200, 404]
+    r = report8("Overview")[0]
+    assert (
+        r["invoiced"] - r["receipts"] - r["outstanding"] == 0 and r["receipts"] == 10001
+    )
+    assert len(report8("Allocations")) == 1
+
+
+def test_fortress_interrupted_payment(business_record, monkeypatch):
+    doc = issue8(invoice8())
+    claim = claim8("100.01", doc)
+
+    def interrupt(*a):
+        raise RuntimeError("Synthetic failure before commit")
+
+    with monkeypatch.context() as m:
+        m.setattr(cap, "log", interrupt)
+        with pytest.raises(RuntimeError):
+            decide8(claim, "Verify")
+    assert report8("Overview")[0]["receipts"] == 0 and not report8("Allocations")
+    decide8(claim, "Verify")
+    assert report8("Overview")[0]["outstanding"] == 0
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        "verified='2000-01-01'",
+        "verified=null",
+        "archived=1",
+        "permission='Unknown'",
+        "proof=''",
+        "preference='Phone'",
+    ],
+)
+def test_fortress_channel(qualified, change):
+    cid = 1
+    doc = draft("Email", contact=cid, basis="Synthetic", reviewed=True)
+    post(
+        "jobs/1",
+        kind="Reminder",
+        note="fixture",
+        due="2020-01-01T00:00",
+        request="expiry-9",
+    )
+    with engine.begin() as c:
+        c.exec_driver_sql("update channel set " + change)
+        assert not cap.sales.permitted(c, 1)
+    sales(
+        "task",
+        409,
+        bid=1,
+        kind="Follow-up",
+        employee=1,
+        due="2020-01-01T10:00",
+        title="test",
+    )
+    assert not lead()["lead"]["permitted"]
+    assert client.get(f"/studio/export?doc={doc}&fmt=txt").status_code == 403
+    dispatch_one()
+    assert client.get("/api/jobs").json()[0]["state"] == "CANCELLED"
+    assert client.get("/api/business/1").json()["outreach_restricted"]
+
+
+@pytest.mark.parametrize(
+    "role", ["Administrator", "Sales", "Researcher", "Observer", "Finance"]
+)
+def test_fortress_roles(business_record, role):
+    owner = client.headers["Authorization"]
+    initial = "Synthetic-password-01"
+    changed = "Synthetic-password-02"
+    eid = sales("team", login="synthetic.staff", role=role, password=initial)
+
+    def login(password):
+        return client.post(
+            "/session", json=dict(login="synthetic.staff", password=password)
+        ).json()
+
+    client.headers["Authorization"] = login(initial)
+    assert client.get("/sales/board").status_code == 403
+    sales("password", current=initial, password=changed)
+    assert client.get("/sales/me").status_code == 401
+    staff = login(changed)
+    client.headers["Authorization"] = staff
+    assert client.get("/pilot/library").status_code == 403
+    assert client.get("/sales/team").status_code == 403
+    assert client.get("/api/overview").status_code == 401
+    assert client.get("/capital/config").status_code == (
+        200 if role in ("Administrator", "Finance") else 403
+    )
+    assert client.get("/sales/profile?bid=1").status_code == (
+        200 if role in ("Administrator", "Finance") else 404
+    )
+    invoice8(403)
+    client.headers["Authorization"] = owner
+    sales("team", id=eid, login="synthetic.staff", role=role, status="Suspended")
+    assert client.get("/sales/me", headers={"Authorization": staff}).status_code == 401
+
+
+def test_fortress_endpoint_auth():
+    anonymous = TestClient(app)
+    import re
+
+    paths = app.openapi()["paths"]
+    assert len(paths) > 60
+    for path, methods in paths.items():
+        if path in ("/session", "/setup"):
+            continue
+        for method in methods:
+            response = anonymous.request(method, re.sub(r"{[^}]+}", "1", path), json={})
+            assert response.status_code == 401, (path, response.status_code)
+
+
+def test_fortress_lock(business_record):
+    import sys, subprocess
+    from backend.instance import exclusive
+
+    code = "from backend.instance import exclusive\nwith exclusive(): pass"
+    with exclusive():
+        proc = subprocess.run([sys.executable, "-c", code], capture_output=True)
+        assert proc.returncode and b"already in use" in proc.stderr
+    subprocess.run([sys.executable, "-c", code], check=True)
+
+
+def test_fortress_storage(business_record, tmp_path, monkeypatch):
+    from scripts import snapshot
+
+    def fail(source, target):
+        target.write_bytes(b"partial")
+        raise OSError("fixture")
+
+    monkeypatch.setattr(snapshot, "_write", fail)
+    with pytest.raises(OSError):
+        snapshot.copy(engine.url.database, tmp_path / "copy")
+    assert not list(tmp_path.iterdir())
+    monkeypatch.setattr(
+        "shutil.disk_usage", lambda path: type("Space", (), dict(free=0))
+    )
+    i = launch_flow("A28")
+    dispatch_one()
+    assert details(i)["steps"][0]["state"] == "FAILED"
+    assert not client.get("/pilot/dashboard").json()["backups"]
+
+
+def test_fortress_migration_failure(tmp_path):
+    import subprocess, sys
+
+    path = tmp_path / "rollback.db"
+    env = {**os.environ, "KH_DB": str(path)}
+    subprocess.run(
+        [sys.executable, "-m", "alembic", "upgrade", "008"], env=env, check=True
+    )
+    with ap.closing(ap.sqlite3.connect(path)) as db:
+        db.execute("create table historical_balance(conflict integer)")
+    assert subprocess.run(
+        [sys.executable, "-m", "backend.db"], env=env, capture_output=True
+    ).returncode
+    with ap.closing(ap.sqlite3.connect(path)) as db:
+        assert db.execute("select version_num from alembic_version").fetchone() == (
+            "008",
+        )
+        assert not db.execute(
+            "select name from sqlite_master where name='historical_adjustment'"
+        ).fetchall()
+        assert db.execute("pragma integrity_check").fetchone() == ("ok",)
+
+
+def test_fortress_integrated(qualified, tmp_path):
+    import sys, subprocess
+
+    with engine.connect() as c:
+        assert (
+            ap.one(
+                c,
+                "select count(*) from observation where audit in (select id from audit where bid=1)",
+            )
+            > 0
+        )
+    m = next(x for x in lead()["matches"] if x["name"] == "SEO")
+    post("leads/match/" + str(m["id"]), decision="Accepted", reason="Synthetic fixture")
+    post(
+        "leads/package/1",
+        name="Custom",
+        selected=[m["service"]],
+        monthly="0",
+        once="100.01",
+        save=True,
+    )
+    assert lead()["lead"]["value"] == 10001
+    sales("assign", bid=1, rep=1, priority="High", estimate="100.01")
+    sales(
+        "team",
+        login="synthetic.research",
+        role="Researcher",
+        password="Temporary-for-test",
+    )
+    assert read_sales("profile?bid=1")["business"]["estimate"] == 10001
+    test_capital_end_to_end(qualified)
+    assert read_sales("analytics")["Received (cents)"] == 10001
+    run = launch_flow("A30")
+    with engine.begin() as c:
+        c.exec_driver_sql("update job set state='RUNNING' where id=?", (run,))
+        ap.claim(c, run)
+    target = tmp_path.resolve() / "restore.db"
+    ap.copy(engine.url.database, target)
+    ap.verify(target)
+    code = """
+from backend.db import migrate,engine
+from backend.app import app
+from fastapi.testclient import TestClient
+from automation import worker,pilot
+migrate()
+with TestClient(app) as api:
+    api.headers["Authorization"]=api.post("/session",json=dict(agency="Test",password="synthetic test only")).raise_for_status().json()
+    d=api.get("/sales/profile?bid=1").raise_for_status().json()
+    assert d["business"]["name"]=="Synthetic" and d["billing"][0]["paid"]==10001
+    assert api.get("/api/overview").json()["received"]==10001
+    assert api.get("/capital/file?doc=3&fmt=pdf").content.startswith(b"%PDF")
+    with engine.connect() as c:
+        assert pilot.one(c,"select count(*) from employee")==2
+        assert pilot.one(c,"select count(*) from studio where state in ('APPROVED','ACCEPTED')")==2
+        assert pilot.one(c,"select count(*) from observation")>0
+        assert pilot.one(c,"select count(*) from flight_event where state='INTERRUPTED'")==1
+        assert pilot.one(c,"select count(*) from revision")==1
+        assert pilot.one(c,"select cents-credited-paid from capital_balance where bid=1")==0
+        assert not c.exec_driver_sql("pragma foreign_key_check").fetchall()
+engine.dispose()
+"""
+    subprocess.run(
+        [sys.executable, "-c", code],
+        env={**os.environ, "KH_DB": str(target)},
+        check=True,
+        timeout=60,
+    )
+    assert report8("Overview")[0]["outstanding"] == 0
+
+
+def test_fortress_permission_at_dispatch(qualified):
+    sales(
+        "task",
+        bid=1,
+        kind="Follow-up",
+        employee=1,
+        due="2020-01-01T08:00",
+        title="Fixture",
+    )
+    with engine.begin() as c:
+        c.exec_driver_sql("update channel set verified='2000-01-01'")
+    dispatch_one()
+    assert read_sales("tasks")[0]["state"] == "BLOCKED"
+    assert not read_sales("tasks")[0]["notified"]
+
+
+def test_fortress_approval_and_skip(business_record):
+    i = launch_flow("A03", steps=[dict(action="A03", condition="Client")])
+    dispatch_one()
+    r = client.get("/pilot/dashboard").json()["runs"][0]
+    assert r["id"] == i and r["skipped"] == 1 and r["failed"] == 0
+    assert "1 skipped" in r["note"]
+
+
+def test_fortress_long_job(signed_in, monkeypatch):
+    i = launch_flow("A30", retries=0)
+    original = ap.run_local
+
+    def delayed(*args):
+        ans = original(*args)
+        monkeypatch.setattr(ap, "now", lambda: 2**32)
+        return ans
+
+    monkeypatch.setattr(ap, "run_local", delayed)
+    dispatch_one()
+    assert details(i)["steps"][0]["error"] == "Step timeout"
+
+
+def test_fortress_headers(signed_in):
+    r = client.get("/api/overview")
+    assert (
+        r.headers["cache-control"] == "no-store"
+        and r.headers["x-content-type-options"] == "nosniff"
+    )
+    assert (
+        client.get("/api/overview", headers={"Content-Length": "NaN"}).status_code
+        == 403
+    )
+
+
+def test_fortress_review_boundary(business_record):
+    from backend.eligibility import permitted
+
+    consent9()
+    with engine.begin() as c:
+        c.exec_driver_sql(
+            "update channel set verified=date('now','+2 hours','-90 days')"
+        )
+        assert permitted(c, 1)
+        c.exec_driver_sql(
+            "update channel set verified=date('now','+2 hours','-91 days')"
+        )
+        assert not permitted(c, 1)
+
+
+def test_fortress_backup_no_overwrite(business_record, tmp_path):
+    f = tmp_path / "existing"
+    f.write_bytes(b"preserve")
+    with pytest.raises(FileExistsError):
+        ap.copy(engine.url.database, f)
+    assert f.read_bytes() == b"preserve"

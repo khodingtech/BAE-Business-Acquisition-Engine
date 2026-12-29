@@ -456,7 +456,7 @@ def finish(c, r):
             c,
             r,
             "COMPLETED_WITH_ERRORS" if failed else "COMPLETED",
-            f"{failed} failed steps",
+            f"{failed} failed steps · {one(c, 'select count(*) from checkpoint where run=? and state=?', r, 'SKIPPED')} skipped",
         )
 
 

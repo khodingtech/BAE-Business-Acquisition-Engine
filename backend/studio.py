@@ -11,9 +11,9 @@ from fastapi import APIRouter, Query, Response
 from pydantic import Field
 
 from backend.db import log, rows
-from backend.sales import blocked, business, epoch, scope, task, zone
+from backend.sales import business, epoch, scope, task, zone
 from backend.team import Session, access, audit, check, rights
-from intelligence.commercial import ID, Input, Reason, catalogue, last, record
+from intelligence.commercial import ID, Input, Reason, catalogue, record
 from intelligence.qualification import recommendations
 from intelligence.score import calculate
 from reports.studio import (
@@ -196,41 +196,25 @@ class Edit(Content):
 def contact_gate(c, b, kind, d):
     if kind not in messages:
         return None
-    r = last(c, "lead_review", b["id"])
-    check(
-        not (
-            blocked(c, b["id"])
-            or b["paused"]
-            or b["archived"]
-            or r.get("suppressed")
-            or r.get("permission") == "Denied"
-            or r.get("preference") == "None"
-            or b["stage"] in ("Dormant", "Closed lost", "Disqualified")
-        ),
-        "Communication restricted",
-        403,
-    )
+    from backend.eligibility import channel
+
     check(
         d.reviewed and d.basis and d.purpose in purposes and d.tone in tones,
         "Review lawful purpose and document consent",
         403,
     )
     pref = "Phone" if kind == "Telephone" else kind
-    check(
-        r.get("preference", "Unknown") in ("Unknown", pref),
-        "Lead channel restriction",
-        403,
-    )
-    channel = rows(
+    check(d.contact, "Select verified channel", 403)
+    selected = channel(
         c,
-        """select * from channel where id=? and bid=? and preference=? and archived=0 and source!='' and permission='Consent' and proof!='' and verified between date('now','+2 hours','-'||(select days from scoring_rule order by version desc limit 1)||' days') and date('now','+2 hours')""",
-        d.contact,
         b["id"],
+        d.contact,
         pref,
+        d.purpose in ("Onboarding message", "Renewal reminder", "Retention"),
     )
     check(
-        channel,
-        "A current verified contact and consent for this channel are required",
+        selected,
+        "Current channel verification, consent and an eligible relationship are required",
         403,
     )
     if d.purpose in ("Onboarding message", "Renewal reminder", "Retention"):
@@ -243,7 +227,7 @@ def contact_gate(c, b, kind, d):
             "Confirm an existing customer relationship",
             403,
         )
-    return checksum(encode(channel[0]))
+    return checksum(encode(selected))
 
 
 def snapshot(c, u, b, kind, d):
@@ -260,6 +244,8 @@ def snapshot(c, u, b, kind, d):
         400,
     )
     check(not d.items or kind == "Quotation", "Line items belong to quotations", 400)
+    if kind in messages:
+        check("sell" in u["rights"])
     gate = contact_gate(c, b, kind, d)
     company = brand(c)
     calculate(c, b)

@@ -271,3 +271,10 @@ input[type="checkbox"] {
     padding: 0;
   }
 }
+
+/* Keep controls reachable in dense registers and at narrow widths. */
+fieldset,main,section,.leadgrid>*,.leadrow>* {min-width:0;overflow-wrap:anywhere}
+input,select,textarea,button {max-width:100%}
+:focus-visible {outline:3px solid #398de5;outline-offset:3px}
+button:disabled {cursor:default;opacity:.65}
+@media(max-width:680px){main{padding:14px} .leadrow,.leadgrid {grid-template-columns:minmax(0,1fr)}}

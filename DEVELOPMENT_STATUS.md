@@ -1,5 +1,8 @@
-# Development status · 0.8.0
+# Development status · 0.9.0 RC
 
+## Day 9 · Fortress
+
+Feature freeze continues. Local verification passed with 161 tests. Review [evidence](AUDIT_FINDINGS.md) and [production blockers](RELEASE_CHECKLIST.md). Check Windows Verify for the exact commit before tagging. No production authorisation.
 ## Day 8 · Capital
 
 Development milestone. Revision 008 preserves the shared ledger and adds controlled billing, reconciled receipts, expenses, budgets, reports and eight local Autopilot actions. Linux production build, 134 Python cases, Chromium and the isolated 1,000-invoice restoration benchmark passed. See TESTING.md. The v0.8.0 tag requires successful Windows Verify. Feature development freezes at this tag.

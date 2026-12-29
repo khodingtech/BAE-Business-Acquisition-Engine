@@ -23,7 +23,7 @@ from backend import capital
 from automation.worker import lifespan
 from backend.discovery import router as discovery_router
 from backend.leads import router as leads_router
-from intelligence.commercial import record, last, draft_restricted
+from intelligence.commercial import record
 from backend.intelligence import router as intelligence_router
 from intelligence import execution
 from intelligence.inspect_site import inspect as fetch
@@ -42,10 +42,14 @@ app.add_middleware(
 
 @app.middleware("http")
 async def protect(request, call_next):
+    length = request.headers.get("content-length", "0")
     if (
         request.headers.get("origin")
         not in (None, "http://" + request.headers.get("host", ""))
-        or int(request.headers.get("content-length", "0")) > 1000000
+        or not length.isascii()
+        or not length.isdigit()
+        or len(length) > 10
+        or int(length) > 1000000
         or "transfer-encoding" in request.headers
     ):
         return JSONResponse({"detail": "Request rejected"}, 403)
@@ -53,6 +57,8 @@ async def protect(request, call_next):
     r.headers.update(
         {
             "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+            "Referrer-Policy": "no-referrer",
             "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'; object-src 'none'",
         }
     )
@@ -180,7 +186,7 @@ def overview():
     with engine.connect() as c:
         return rows(
             c,
-            "select agency,(select count(*) from business) businesses,(select count(*) from business where stage='Qualified') qualified,(select count(*) from job where state='PENDING') pending,coalesce((select sum(cents) from net_payment),0) received from owner",
+            "select agency,(select count(*) from business) businesses,(select count(*) from business where stage='Qualified') qualified,(select count(*) from job where state='PENDING') pending,coalesce((select sum(cents) from verified_payment),0) received from owner",
         )[0]
 
 
@@ -200,8 +206,7 @@ def profile(id: RecordID):
     with engine.connect() as c:
         return dict(
             **business(c, id),
-            outreach_restricted=sales.blocked(c, id)
-            or draft_restricted(last(c, "lead_review", id)),
+            outreach_restricted=not sales.permitted(c, id),
             sources=rows(
                 c,
                 "select source,observed from attribution where bid=? order by id desc limit 100",
@@ -302,20 +307,11 @@ class Document(BaseModel):
 @api.post("/document/{id}")
 def document(id: RecordID, d: Document):
     require(d.body.strip(), "Document content required")
-    require(
-        d.kind != "Invoice" or (d.approved and d.amount > 0),
-        "Approve invoice and enter a positive total",
-    )
+    require(d.kind != "Invoice", "Create and issue invoices in Capital", 400)
+    require(d.kind != "Outreach", "Use Document Studio with a verified channel", 403)
     with engine.begin() as c:
         c.exec_driver_sql("begin immediate")
         b = business(c, id)
-        if d.kind == "Outreach":
-            review = last(c, "lead_review", id)
-            require(
-                not sales.blocked(c, id) and not draft_restricted(review),
-                "Outreach blocked by contact restrictions",
-                403,
-            )
         number = c.exec_driver_sql(
             "insert into document(bid,kind,body,cents) values(?,?,?,?)",
             (id, d.kind, d.body, int(d.amount * 100)),
@@ -334,9 +330,7 @@ def preparation(number: RecordID):
             c, "select bid,body from document where id=? and kind='Outreach'", number
         )
         require(
-            d
-            and not sales.blocked(c, d[0]["bid"])
-            and not draft_restricted(last(c, "lead_review", d[0]["bid"])),
+            d and sales.permitted(c, d[0]["bid"]),
             "Internal notes unavailable",
             403,
         )
@@ -362,7 +356,9 @@ def pdf(number: RecordID):
             "Use Document Studio with a verified channel",
             403,
         )
-        if d[0]["kind"] != "Invoice":
+        if d[0]["kind"] == "Invoice":
+            d[0]["kind"] = "Historical invoice - verification unknown"
+        else:
             d[0]["kind"] += " · Internal draft"
         return Response(render(d[0]), media_type="application/pdf")
 
@@ -384,13 +380,7 @@ def schedule(id: RecordID, t: Task):
         business(c, id)
         if t.kind == "Reminder":
             require(
-                not sales.blocked(c, id)
-                and not draft_restricted(last(c, "lead_review", id))
-                and not rows(
-                    c,
-                    "select bid from sales_opportunity join business on business.id=bid where bid=? and (paused or archived or stage in ('Closed won','Closed lost','Dormant','Disqualified','Active client'))",
-                    id,
-                ),
+                sales.permitted(c, id),
                 "Reminders paused",
                 409,
             )
@@ -452,42 +442,17 @@ def ledger():
     with engine.connect() as c:
         return rows(
             c,
-            "select d.id,b.name,d.cents,coalesce(sum(p.cents),0) paid from document d join business b on b.id=d.bid left join payment p on p.invoice=d.id where d.kind='Invoice' and not exists(select 1 from bill where doc=d.id) group by d.id order by d.id desc",
+            "select h.*,b.name,(select group_concat('#'||id||' ('||cents||' cents)') from payment where invoice=h.id) entries,h.recorded-h.reversed paid,h.cents-h.credits-h.recorded+h.reversed balance from historical_balance h join business b on b.id=h.bid order by h.id desc",
         )
 
 
 @api.post("/payment/{number}")
 def pay(number: RecordID, p: Payment):
-    require(p.reference.strip(), "Payment reference required")
-    cents = int(p.amount * 100)
-    with engine.begin() as c:
-        c.exec_driver_sql("begin immediate")
-        found = rows(
-            c,
-            "select bid,cents-coalesce((select sum(cents) from payment where invoice=?),0) balance from document where id=? and kind='Invoice' and not exists(select 1 from bill where doc=document.id)",
-            number,
-            number,
-        )
-        require(
-            not rows(
-                c,
-                "select id from receipt where ref=? union all select id from payment where reference=? collate nocase",
-                p.reference.strip(),
-                p.reference.strip(),
-            ),
-            "Duplicate payment reference",
-        )
-        require(
-            found and found[0]["balance"] >= cents, "Missing invoice or overpayment"
-        )
-        require(
-            c.exec_driver_sql(
-                "insert into payment(invoice,cents,reference) values(?,?,?) on conflict(reference) do nothing",
-                (number, cents, p.reference.strip()),
-            ).rowcount,
-            "Duplicate payment reference",
-        )
-        log(c, found[0]["bid"], "Payment", f"{cents} cents on invoice #{number}")
+    require(
+        False,
+        "Historical ledger is read-only. Record and verify payments in Capital.",
+        400,
+    )
 
 
 app.include_router(api)

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.9.0 · Fortress release candidate
+
+Revision 009 separates unverified historical balances from verified receipts. Retired legacy financial writes and outreach creation. Unified contact eligibility, guarded worker startup, hardened backup publication and expanded CI, recovery and browser checks.
 ## 0.8.0 · Capital
 
 Added controlled invoice issuance, manual receipt verification and allocation, credits, reversals and refunds, expense decisions, recurring drafts, operating budgets, cash flow, profitability estimates, scenarios and executive reports. Added financial grants, report exports and Autopilot F01–F08. Migration 008 retains legacy IDs. Feature development freezes after this milestone.

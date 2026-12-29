@@ -158,3 +158,9 @@ Benchmark on Linux AMD EPYC 9V74, 3 logical CPUs, 9.73 GiB visible. Fresh isolat
 | Restore copy | 22.339 |
 
 RSS was 89 MiB after startup and 92 MiB with the test data. API values are TestClient medians. Transaction timings exclude HTTP and human review. Snapshot timings include SQLite integrity checks. Additional restored document and balance checks ran separately. These are development measurements only.
+
+## Day 9 candidate
+
+Run [Windows verification](FOUNDER_ACCEPTANCE.md). Linux local suite passed 161 cases with 92% statement coverage across backend, automation, intelligence, connectors and reports. The 134 baseline cases were retained with updated expectations for retired write paths, verification dates and migration head. TestClient now uses httpx2 to address the Starlette warning. Ruff F/E9, tracked secret signatures, lock and installed dependency checks, production build and npm audit passed. Python audit reported SEC-01.
+
+AMD EPYC 9V74 Linux guest, 3 logical CPUs and 9.73 GiB. scripts.stability seeded 1,000 invoices and payments (R100,000 invoiced, R75,000 received, R25,000 due, R0 difference after restore). Startup 1,283 ms, overview 25.729 ms, receivables 21.387 ms, backup 33 ms, restore 33.44 ms. With 1,000 businesses and 100 jobs, all completed over 120.56 seconds, 117 polls, median executive response 23.04 ms, RSS 101–108 MiB, CPU 4.7%. Browser process RSS sum 502 MiB on an offline fixture includes shared pages. Database and sidecars grew from 2,318,336 to 8,445,552 bytes including added records. Separate scripts.pilot_benchmark run under load recorded startup 5,365 ms, sampled idle CPU 0%, idle RSS 90 MiB and scheduled dispatch through completion 1,004 ms. Short development samples only.

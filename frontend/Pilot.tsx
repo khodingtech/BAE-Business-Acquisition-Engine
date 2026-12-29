@@ -343,7 +343,12 @@ export default function Pilot({
                   #{r.id} · {r.name}
                 </button>
                 <span>
-                  {r.state} · {r.done}/{r.total} steps
+                  {r.state} · {r.done}/{r.total} steps{" "}
+                  {(r.failed > 0 || r.skipped > 0) && (
+                    <strong className="block">
+                      Review · {r.failed} failed · {r.skipped} skipped
+                    </strong>
+                  )}
                 </span>
                 <span>
                   {r.note} {!r.finished && " · Due " + date(r.due)}

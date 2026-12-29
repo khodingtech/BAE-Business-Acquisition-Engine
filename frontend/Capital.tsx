@@ -407,8 +407,8 @@ export default function Capital({
       {tab === "Legacy ledger" ? (
         <>
           <p>
-            Earlier single-entry invoices and owner-confirmed receipts are
-            separate from Capital period reports.
+            Unverified historical invoices and payments are separate from
+            Capital period reports.
           </p>
           {legacy}
         </>

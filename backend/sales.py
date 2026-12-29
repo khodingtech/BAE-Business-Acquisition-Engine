@@ -9,6 +9,7 @@ from fastapi import Query, Response
 from pydantic import Field
 
 from backend.db import log, rows
+from backend.eligibility import permitted, follow_up
 from backend.team import Session, access, audit, check, router
 from intelligence.commercial import ID, Input, Money, Reason, cents, last
 from intelligence.score import calculate
@@ -72,35 +73,6 @@ def stages(c):
 
 def blocked(c, bid):
     return bool(rows(c, "select bid from suppression where bid=?", bid))
-
-
-def permitted(c, bid):
-    r = last(c, "lead_review", bid)
-    return (
-        not blocked(c, bid)
-        and not r.get("suppressed")
-        and r.get("permission") != "Denied"
-        and r.get("preference") != "None"
-        and (
-            bool(
-                r.get("published")
-                and r.get("permission") == "Consent"
-                and r.get("preference") in ("Phone", "Email")
-                and rows(
-                    c,
-                    "select bid from lead_review where bid=? and created>=datetime('now','-'||(select days from scoring_rule order by version desc limit 1)||' days')",
-                    bid,
-                )
-            )
-            or bool(
-                rows(
-                    c,
-                    "select id from channel where bid=? and permission='Consent' and archived=0 and verified is not null",
-                    bid,
-                )
-            )
-        )
-    )
 
 
 def pause(c, bid):
@@ -341,6 +313,7 @@ def contact(d: Contact, session: Session):
         c.exec_driver_sql("insert or ignore into suppression(bid) values(?)", (d.bid,))
         pause(c, d.bid)
         calculate(c, business(c, u, d.bid))
+    calculate(c, business(c, u, d.bid))
     if not permitted(c, d.bid):
         pause(c, d.bid)
     audit(
@@ -370,6 +343,7 @@ def erase(d: Ref, session: Session):
         "Missing contact",
         404,
     )
+    calculate(c, business(c, u, d.bid))
     if not permitted(c, d.bid):
         pause(c, d.bid)
     audit(c, u, "Contact erased", d.bid, channel=d.id)
@@ -412,7 +386,7 @@ def task(
     if kind == "Follow-up":
         check(
             bid
-            and permitted(c, bid)
+            and follow_up(c, bid, eid)
             and not rows(
                 c,
                 "select bid from sales_opportunity join business on business.id=bid where bid=? and (paused or archived or stage in ('Closed won','Closed lost','Dormant','Disqualified','Active client'))",
@@ -443,6 +417,8 @@ class Task(Input):
 @router.post("/task")
 def create_task(d: Task, session: Session):
     c, u = access(session, "tasks")
+    if d.kind == "Follow-up":
+        check("sell" in u["rights"])
     if d.bid:
         business(c, u, d.bid)
     check(d.employee == u["id"] or "assign" in u["rights"])
@@ -513,7 +489,8 @@ def progress(d: Progress, session: Session):
         )
     if w["kind"] == "Follow-up" and d.state not in ("BLOCKED", "CANCELLED"):
         check(
-            permitted(c, w["bid"])
+            "sell" in u["rights"]
+            and follow_up(c, w["bid"], w["employee"])
             and not rows(
                 c,
                 "select bid from sales_opportunity join business on business.id=bid where bid=? and (paused or archived or stage in ('Closed won','Closed lost','Dormant','Disqualified','Active client'))",
@@ -844,7 +821,7 @@ def profile(bid: int, session: Session, offset: int = Query(0, ge=0, le=10000000
         )
         data["payments"] = rows(
             c,
-            "select p.id,p.invoice,p.cents,p.created from net_payment p join document d on p.invoice=d.id where d.bid=?1 and not exists(select 1 from receipt r where r.pid=p.id) union all select a.pid,a.doc,a.amount,a.dated from allocation a join bill b on b.doc=a.doc where b.bid=?1",
+            "select a.pid id,a.doc invoice,a.amount cents,a.dated created from allocation a join bill b on b.doc=a.doc where b.bid=?1",
             bid,
         )
     elif "sell" in perms:
@@ -861,9 +838,7 @@ def profile(bid: int, session: Session, offset: int = Query(0, ge=0, le=10000000
     if "finance" in perms:
         data["billing"] = rows(
             c,
-            "select count(*) invoices, sum(cents) invoiced, coalesce((select sum(p.cents) from net_payment p join document d on d.id=p.invoice where d.bid=? and not exists(select 1 from receipt where pid=p.id)),0)+coalesce((select sum(amount) from allocation a join bill z on a.doc=z.doc where z.bid=?),0) paid from document where bid=? and kind='Invoice'",
-            bid,
-            bid,
+            "select count(*) invoices, sum(cents) invoiced, coalesce((select sum(amount) from allocation a join bill z on a.doc=z.doc where z.bid=?1),0) paid,coalesce(sum(credited),0) credited from capital_balance where bid=?1 and issued is not null",
             bid,
         )
     data["timeline"] = rows(
@@ -979,8 +954,11 @@ def metrics(c, start, end):
         end,
     )
     for name, sql in [
-        ("Invoiced", "document b where kind='Invoice' and "),
-        ("Received", "net_payment b where "),
+        (
+            "Invoiced",
+            "document b join bill z on z.doc=b.id where z.issued is not null and ",
+        ),
+        ("Received", "verified_payment b where "),
     ]:
         count(
             name + " (cents)",

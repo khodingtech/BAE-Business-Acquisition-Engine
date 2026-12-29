@@ -673,15 +673,11 @@ function Tools({ b, action }: any) {
     .join("\n");
   const [key, setKey] = useState(crypto.randomUUID());
   const draft =
-    kind === "Outreach"
-      ? "Internal preparation only. Review source, lawful basis, consent and preferred channel in Document Studio."
-      : kind === "Invoice"
-        ? "Services supplied\n\nPayment terms"
-        : "Executive summary\nProposed work for " +
-          b.name +
-          "\n\nOpportunities for review\n" +
-          evidence +
-          "\n\nScope and deliverables\n\nTimeline\n\nTerms, expiry and exclusions";
+    "Executive summary\nProposed work for " +
+    b.name +
+    "\n\nOpportunities for review\n" +
+    evidence +
+    "\n\nScope and deliverables\n\nTimeline\n\nTerms, expiry and exclusions";
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <section>
@@ -689,7 +685,7 @@ function Tools({ b, action }: any) {
         <label>
           Type
           <select value={kind} onChange={(e) => K(e.target.value)}>
-            {["Proposal", "Quotation", "Outreach", "Invoice"]
+            {["Proposal", "Quotation"]
               .filter((v) => v !== "Outreach" || !b.outreach_restricted)
               .map((v) => (
                 <option key={v}>{v}</option>
@@ -697,22 +693,17 @@ function Tools({ b, action }: any) {
           </select>
         </label>
         <p>
-          Edit and verify all details before saving. Outreach stays local. Check
-          consent before any contact.
+          Create invoices in Finance. Prepare outreach in Document Studio using
+          a current verified CRM channel.
         </p>
         <Form
           key={kind}
           label={"Save " + kind}
           submit={async (d) => {
-            if (
-              kind === "Invoice" &&
-              !confirm("Approve and record this invoice?")
-            )
-              return;
             await action("document", {
               ...d,
               kind,
-              approved: kind === "Invoice",
+              approved: false,
             });
           }}
         >
@@ -720,8 +711,10 @@ function Tools({ b, action }: any) {
           {kind !== "Outreach" && field("amount", "Total (ZAR)")}
         </Form>
         {b.history
-          .filter((x: any) =>
-            ["Proposal", "Invoice", "Outreach", "Quotation"].includes(x.kind),
+          .filter(
+            (x: any) =>
+              ["Proposal", "Invoice", "Quotation"].includes(x.kind) ||
+              (x.kind === "Outreach" && !b.outreach_restricted),
           )
           .map((x: any) => (
             <button
@@ -778,7 +771,7 @@ function Tools({ b, action }: any) {
           <label>
             Task
             <select name="kind">
-              <option>Reminder</option>
+              {!b.outreach_restricted && <option>Reminder</option>}
               <option>Score</option>
             </select>
           </label>
@@ -802,14 +795,17 @@ function Records({ finance = false }) {
       <button onClick={() => run(refresh)}>Refresh</button>
       {finance ? (
         <h2>
-          Outstanding {money(rows.reduce((a, b) => a + b.cents - b.paid, 0))}
+          Historical balance · verification unknown{" "}
+          {money(rows.reduce((a, b) => a + b.balance, 0))}
         </h2>
       ) : (
         <p>Latest 100 jobs · Johannesburg time</p>
       )}
       {!rows.length && (
         <p>
-          Open a business to {finance ? "create an invoice" : "schedule a task"}
+          {finance
+            ? "No historical invoices. Use Capital for new transactions"
+            : "Open a business to schedule a task"}
           .
         </p>
       )}
@@ -821,24 +817,39 @@ function Records({ finance = false }) {
           {finance ? (
             <>
               <p>
-                Invoiced {money(r.cents)} · Paid {money(r.paid)} · Due{" "}
-                {money(r.cents - r.paid)}
+                Historical invoice {money(r.cents)} · Recorded{" "}
+                {money(r.recorded)} · Reversals {money(r.reversed)} · Credits{" "}
+                {money(r.credits)} · Balance {money(r.balance)}
               </p>
-              {r.paid < r.cents && (
+              <p>Unverified historical entries {r.entries || "—"}</p>
+              <details>
+                <summary>Owner correction</summary>
                 <Form
-                  key={r.paid}
-                  label="Record payment"
+                  label="Post historical correction"
                   submit={async (d) => {
-                    if (confirm("Record received payment?")) {
-                      await api("/api/payment/" + r.id, d);
-                      await refresh();
-                    }
+                    if (
+                      !confirm(
+                        "Post a permanent historical correction? This does not move cash.",
+                      )
+                    )
+                      return;
+                    await api("/capital/historical", {
+                      ...d,
+                      doc: r.id,
+                      payment: d.payment || undefined,
+                    });
+                    await refresh();
                   }}
                 >
-                  {field("amount", "Amount (ZAR)")}
-                  {field("reference", "Unique reference")}
+                  <label>
+                    Original payment ID for reversal (blank for invoice credit)
+                    <input name="payment" type="number" min="1" />
+                  </label>
+                  {field("amount", "Correction amount (ZAR)")}
+                  {field("reason", "Correction reason")}
+                  {field("ref", "Unique correction reference")}
                 </Form>
-              )}
+              </details>
             </>
           ) : (
             <>

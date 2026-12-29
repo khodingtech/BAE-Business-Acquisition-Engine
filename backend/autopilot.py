@@ -186,7 +186,7 @@ def dashboard(
         resources=p.sample(),
         runs=rows(
             c,
-            """select t.*,j.due,j.note,json_extract(v.data,'$.name') name,(select count(*) from checkpoint where run=t.id) total,(select count(*) from checkpoint where run=t.id and state in ('COMPLETED','FAILED','SKIPPED','CANCELLED')) done from flight t join job j on j.id=t.id join revision v on v.flow=t.flow and v.version=t.version where (?='' or t.state=?) order by t.id desc limit 40 offset ?""",
+            """select t.*,j.due,j.note,json_extract(v.data,'$.name') name,(select count(*) from checkpoint where run=t.id and state='FAILED') failed,(select count(*) from checkpoint where run=t.id and state='SKIPPED') skipped,(select count(*) from checkpoint where run=t.id) total,(select count(*) from checkpoint where run=t.id and state in ('COMPLETED','FAILED','SKIPPED','CANCELLED')) done from flight t join job j on j.id=t.id join revision v on v.flow=t.flow and v.version=t.version where (?='' or t.state=?) order by t.id desc limit 40 offset ?""",
             status,
             status,
             offset,

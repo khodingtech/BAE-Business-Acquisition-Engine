@@ -84,15 +84,19 @@ def tick():
 
                 studio_job(c, j)
             elif j["kind"] == "Task":
-                from backend.sales import permitted, pause
+                from backend.sales import follow_up, pause
 
                 work = rows(c, "select * from work where id=?", j["work_id"])
                 if (
                     work
                     and work[0]["kind"] == "Follow-up"
-                    and not permitted(c, j["bid"])
+                    and not follow_up(c, j["bid"], work[0]["employee"])
                 ):
                     pause(c, j["bid"])
+                    c.exec_driver_sql(
+                        "update job set state='CANCELLED',note='Follow-up blocked' where id=?",
+                        (j["id"],),
+                    )
                 c.exec_driver_sql(
                     "update work set notified=1 where id=? and state in ('PENDING','IN_PROGRESS')",
                     (j["work_id"],),
@@ -110,7 +114,15 @@ def tick():
             elif j["kind"] == "Score":
                 calculate(c, rows(c, "select * from business where id=?", j["bid"])[0])
             elif j["kind"] == "Reminder":
-                log(c, j["bid"], "Reminder", j["note"])
+                from backend.eligibility import permitted
+
+                if permitted(c, j["bid"]):
+                    log(c, j["bid"], "Reminder", j["note"])
+                else:
+                    c.exec_driver_sql(
+                        "update job set state='CANCELLED',note='Contact permission unavailable' where id=?",
+                        (j["id"],),
+                    )
             else:
                 raise ValueError
     except Exception:
@@ -154,6 +166,15 @@ def maintain_leads():
 
 @asynccontextmanager
 async def lifespan(app):
+    from backend.instance import exclusive
+
+    with exclusive():
+        async with running():
+            yield
+
+
+@asynccontextmanager
+async def running():
     recover()
     scheduler = BackgroundScheduler()
     scheduler.add_job(tick, "interval", seconds=1, max_instances=1)

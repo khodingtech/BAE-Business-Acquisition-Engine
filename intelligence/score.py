@@ -1,4 +1,5 @@
 import json
+from backend.eligibility import permitted
 
 from backend.db import log, rows
 from intelligence.commercial import catalogue, last
@@ -154,7 +155,15 @@ def calculate(c, b, items=None, config=None):
         )
     )
     qualification = qualify(
-        b, review, result, matches, stale, duplicate, supported, outcome
+        b,
+        review,
+        result,
+        matches,
+        stale,
+        duplicate,
+        supported,
+        outcome,
+        permitted(c, bid),
     )
     snapshot = dict(
         **qualification,

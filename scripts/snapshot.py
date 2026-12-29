@@ -4,6 +4,21 @@ from contextlib import closing
 
 
 def copy(source, destination, *, quiet=False):
+    # Publish only fully verified files. An interrupted process leaves a private partial.
+    import os, uuid
+
+    target = Path(destination)
+    tmp = target.with_name("." + uuid.uuid4().hex + ".partial")
+    try:
+        _write(source, tmp)
+        os.link(tmp, target)
+    finally:
+        tmp.unlink(missing_ok=True)
+    if not quiet:
+        print("Verified", destination)
+
+
+def _write(source, destination):
     with closing(
         sqlite3.connect(Path(source).resolve().as_uri() + "?mode=ro", uri=True)
     ) as src:
@@ -23,8 +38,6 @@ def copy(source, destination, *, quiet=False):
                 or db.execute("pragma foreign_key_check").fetchall()
             ):
                 raise ValueError("Invalid snapshot. Do not use.")
-    if not quiet:
-        print("Verified", destination)
 
 
 if __name__ == "__main__":

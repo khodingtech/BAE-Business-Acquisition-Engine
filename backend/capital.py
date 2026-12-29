@@ -1281,3 +1281,40 @@ def preview(session: Session, doc: ID):
     x = snapshot(get(c, "select * from bill where doc=?", doc))
     x["brand"].pop("logo", None)
     return x
+
+
+class Historical(Input):
+    doc: ID
+    payment: ID | None = None
+    amount: Money
+    reason: Reason
+    ref: Ref
+
+
+@router.post("/historical")
+def historical(d: Historical, session: Session):
+    c, u = access(session, owner=True)
+    b = get(c, "select * from historical_balance where id=?", d.doc)
+    n = cents(d.amount)
+    if d.payment:
+        limit = one(
+            c,
+            "select cents-coalesce((select sum(amount) from historical_adjustment where payment=p.id),0) from payment p where id=? and invoice=?",
+            d.payment,
+            d.doc,
+        )
+    else:
+        limit = b["cents"] - b["credits"] - b["recorded"] + b["reversed"]
+    valid(limit and 0 < n <= limit, "Correction exceeds historical balance")
+    i = add(
+        c,
+        "insert into historical_adjustment(doc,payment,amount,reason,ref,actor) values(?,?,?,?,?,?)",
+        d.doc,
+        d.payment,
+        n,
+        d.reason,
+        d.ref,
+        u["id"],
+    )
+    log(c, u, "Historical correction", i, d.model_dump_json())
+    return i

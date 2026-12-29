@@ -94,13 +94,10 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
         with page.expect_download() as quote:
             click("Download Quotation")
         assert quote.value.path().read_bytes().startswith(b"%PDF")
-        page.locator("select").nth(1).select_option("Outreach")
-        click("Save Outreach")
-        expect(page.get_by_text("Download Outreach", exact=False)).to_be_visible()
-        page.locator("select").nth(1).select_option("Invoice")
-        fill("Total (ZAR)", "99.01")
-        click("Save Invoice")
-        expect(page.get_by_text("Download Invoice", exact=False)).to_be_visible()
+        expect(page.locator('option[value="Invoice"]')).to_have_count(0)
+        expect(
+            page.get_by_text("Create invoices in Finance", exact=False)
+        ).to_be_visible()
         page.locator("select").nth(2).select_option("Score")
         fill("Task note", "Cancel this task")
         page.locator('input[type="datetime-local"]').fill("2099-01-01T12:00")
@@ -123,12 +120,37 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
         click("Finance")
         click("Legacy ledger")
         click("Refresh")
-        fill("Amount (ZAR)", "99.00")
-        fill("Unique reference", "test-1")
-        click("Record payment")
-        expect(page.get_by_text("Invoiced", exact=False)).to_contain_text(
-            re.compile(r"0[,.]01")
-        )
+        expect(page.get_by_text("No historical invoices", exact=False)).to_be_visible()
+        click("Invoices")
+        page.get_by_text("Invoice draft", exact=True).click()
+        for key, value in {
+            "bid": "1",
+            "ref": "first",
+            "terms": "Fixture",
+            "0:label": "Test",
+            "0:unit": "99.01",
+        }.items():
+            page.locator(f'input[name="{key}"]').fill(value)
+        click("Save invoice draft")
+        for a in ["Submit", "Approve", "Issue"]:
+            page.get_by_role("button", name=a, exact=True).click()
+        expect(page.get_by_text("ISSUED", exact=True)).to_be_visible()
+        first = page.get_by_role("button", name="Inspect #").inner_text().split("#")[1]
+        click("Payments")
+        page.get_by_text("Payment claim", exact=True).click()
+        for key, value in {
+            "bid": "1",
+            "doc": first,
+            "amount": "99.00",
+            "ref": "test-1",
+            "evidence": "Fixture",
+        }.items():
+            page.locator("form").first.locator(f'input[name="{key}"]').fill(value)
+        click("Save payment claim")
+        click("Verify")
+        expect(page.get_by_text("Verified", exact=True)).to_be_visible()
+        click("Receivables")
+        expect(page.get_by_text("R 0.01", exact=True)).to_be_visible()
         server.terminate()
         server.wait()
         server = subprocess.Popen(server.args)
@@ -154,7 +176,7 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
         click("Synthetic")
         expect(page.get_by_text("Synthetic note", exact=True)).to_be_visible()
         expect(page.locator("select[name=stage]")).to_have_value("Qualified")
-        expect(page.get_by_role("button", name="Download Invoice")).to_be_visible()
+        expect(page.get_by_role("button", name="Download Proposal")).to_be_visible()
         click("All businesses")
 
         def upload(name, content):
@@ -344,11 +366,15 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
         with page.expect_download() as invoice:
             click("Invoice PDF")
         assert invoice.value.path().read_bytes().startswith(b"%PDF")
-        doc = page.get_by_role("button", name="Inspect #").inner_text().split("#")[1]
+        doc = (
+            page.get_by_role("button", name="Inspect #")
+            .first.inner_text()
+            .split("#")[1]
+        )
         click("Inspect #")
         expect(page.locator("article.paper")).to_contain_text("Synthetic only")
         click("Receivables")
-        expect(page.get_by_text("Not yet due", exact=True)).to_be_visible()
+        expect(page.get_by_text("Not yet due", exact=True).first).to_be_visible()
         click("Payments")
         page.get_by_text("Payment claim", exact=True).click()
         for key, value in {
@@ -362,9 +388,14 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
         click("Save payment claim")
         expect(page.get_by_text("Unverified", exact=True)).to_be_visible()
         page.get_by_role("button", name="Verify", exact=True).click()
-        expect(page.get_by_text("Verified", exact=True)).to_be_visible()
+        expect(page.get_by_text("Verified", exact=True).first).to_be_visible()
         click("Invoices")
         expect(page.get_by_text("PAID", exact=True)).to_be_visible()
+        for width in (390, 1280):
+            page.set_viewport_size({"width": width, "height": 840})
+            assert page.evaluate(
+                "document.documentElement.scrollWidth <= window.innerWidth + 1"
+            )
         # The dashboard can render cached counts before its refresh finishes.
         with page.expect_response("**/api/breakdown") as refreshed:
             click("Overview")

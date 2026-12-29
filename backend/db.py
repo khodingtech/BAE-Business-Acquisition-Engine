@@ -28,4 +28,7 @@ def log(c, bid, kind, detail):
 
 
 if __name__ == "__main__":
-    migrate()
+    from backend.instance import exclusive
+
+    with exclusive():
+        migrate()
