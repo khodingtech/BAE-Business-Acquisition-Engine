@@ -115,3 +115,5 @@ if (Test-Path .\data\local.db) {
 ~~~
 
 Development Linux AMD EPYC 9V74, 3 logical CPUs, 9.73 GiB visible. Fresh temporary database with 1,000 synthetic businesses and 100 queued single-step runs, three definitions, interrupted claim and simulated timeout. No network audits. In-process imports through migration and first response took 1,178.64 ms. RSS was 88 MB after startup and 89 MB idle with 1% process CPU over four seconds. Median validation 0.032 ms, enqueue 3.154 ms, dashboard 9.553 ms, direct worker tick 6.512 ms and checkpoint plus event commit probe 0.490 ms. Recovery took 1.812 ms, verified backup 125.641 ms and scheduled dispatch through observed completion 1,029.51 ms. Direct calls achieved 87.12 ticks/s with scheduling delays removed. Normal dispatch is capped at one tick per second. Founder laptop measurements remain outstanding.
+
+The first Windows run passed 107 tests and rejected the restore fixture path. The fixture now resolves its temporary directory before creating the file, matching the production backup directory calculation. Path and symlink guards remain intact.

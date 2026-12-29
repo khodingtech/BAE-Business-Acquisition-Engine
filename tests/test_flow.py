@@ -1996,7 +1996,8 @@ def test_pilot_versions_and_restore(business_record):
     import subprocess, sys
 
     with tempfile.TemporaryDirectory() as folder:
-        path = Path(folder) / "restore.db"
+        # Match directory() when Windows TEMP uses a short path alias.
+        path = Path(folder).resolve() / "restore.db"
         ap.copy(backup, path)
         subprocess.run(
             [sys.executable, "-m", "backend.db"],
