@@ -12,7 +12,7 @@
 <p align="center">
   <a href="INSTALLATION.md"><img alt="Windows 11" src="https://img.shields.io/badge/Windows-11-4939C9?style=flat-square"></a>
   <a href="ARCHITECTURE.md"><img alt="Local-first with SQLite" src="https://img.shields.io/badge/local--first-SQLite-74FFF1?style=flat-square"></a>
-  <a href="RELEASE_CHECKLIST.md"><img alt="0.9.1 release candidate" src="https://img.shields.io/badge/0.9.1-RC-AD70FF?style=flat-square"></a>
+  <a href="RELEASE_CHECKLIST.md"><img alt="0.9.2-rc.1 desktop candidate" src="https://img.shields.io/badge/0.9.2--rc.1-Desktop-AD70FF?style=flat-square"></a>
 </p>
 
 <p align="center">
@@ -20,7 +20,7 @@
 </p>
 
 <p align="center">
-  <a href="QUICK_START.md"><strong>Quick start</strong></a> ·
+  <a href="WINDOWS.md"><strong>Windows desktop</strong></a> · <a href="QUICK_START.md">Source setup</a> ·
   <a href="USER_GUIDE.md">User guide</a> ·
   <a href="CHANGELOG.md">Release notes</a> ·
   <a href="SECURITY.md">Security</a>
@@ -28,7 +28,7 @@
 
 Business Acquisition Engine is a local CRM for small agencies. Research a business, turn verified findings into a proposal, and track the invoice and payment in South African rand. The customer record stays on your Windows PC.
 
-No subscription, hosted database or AI key is required. Setup downloads dependencies. Website checks require permission and internet access. The app never sends outreach or moves money.
+No subscription, hosted database or AI key is required. Desktop bundles its runtime and uses installed Microsoft Edge. Source setup downloads dependencies. Website checks require permission and internet access. The app never sends outreach or moves money.
 
 > **Release candidate for evaluation.** Use synthetic records while [production checks](RELEASE_CHECKLIST.md) remain open. The screenshots show the workspace on a fresh installation of the main branch.
 
@@ -53,7 +53,7 @@ No subscription, hosted database or AI key is required. Setup downloads dependen
 
 ## Get started
 
-Follow the [Windows setup guide](QUICK_START.md). For an existing installation, [back up the database](RECOVERY_GUIDE.md) before upgrading. The default database is stored in <code>data/local.db</code>.
+For a terminal-free installation, open [GitHub prereleases](https://github.com/khodingtech/business-acquisition-engine/releases) and select **BAE-Setup.exe** or extract **BAE-Portable.zip** and run **BAE.exe**. See the [desktop guide](WINDOWS.md) for verification, protected data storage and troubleshooting. Only use a build with passing [desktop verification](https://github.com/khodingtech/business-acquisition-engine/actions/workflows/desktop.yml). For an existing installation, [back up the database](RECOVERY_GUIDE.md) before upgrading. The default database is stored in <code>data/local.db</code>.
 
 [Founder acceptance](FOUNDER_ACCEPTANCE.md) · [Testing](TESTING.md) · [Privacy](PRIVACY.md) · [Architecture](ARCHITECTURE.md) · [Known limitations](LIMITATIONS.md)
 

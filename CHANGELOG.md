@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.9.2-rc.1 · Desktop Edition
+
+Per-user NSIS setup and portable x64 folder with frozen runtime, app-mode Edge window, loopback readiness probe, private workspace and Windows executable verification. Existing migrations preserved. Unsigned evaluation build only.
 ## 0.9.1 · Genesis release candidate
 
 Fixed the recent jobs view to show the actual workflow state including retry and partial failure. Separated loading, unavailable and empty ledger states. Improved keyboard access to pipeline stages, clarified navigation and corrected singular result labels. Added narrow-screen regression checks, an extended stability option and a reproducible source kit with Windows extraction and installation checks. No database change. SEC-01 and founder gates remain open.

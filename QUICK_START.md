@@ -1,5 +1,6 @@
-# Start here · Business Acquisition Engine 0.9.1 RC
+# Start here · Business Acquisition Engine 0.9.2-rc.1 source setup
 
+For normal desktop installation use [the Windows installer guide](WINDOWS.md). These instructions are for the separate source archive.
 Khoding Technologies uses this local workspace to research businesses, prioritise leads, prepare documents and reconcile manual financial records. This candidate is for evaluation. Use synthetic data until the [release gates](RELEASE_CHECKLIST.md) are cleared. It cannot verify bank transactions, establish marketing consent, guarantee sales or replace an accountant.
 
 ## 1. Install on Windows 11
@@ -9,7 +10,7 @@ Use a trusted private Windows account, local NTFS storage and a short folder pat
 Download **Genesis-Windows-RC** from the verified GitHub Actions run. Extract the outer artifact into an empty folder. Open PowerShell there. Compare the displayed hash with the independently supplied candidate hash. Stop if either differs.
 
 ~~~powershell
-$zip = Get-Item .\Business-Acquisition-Engine-0.9.1-Windows-RC.zip
+$zip = Get-Item .\Business-Acquisition-Engine-0.9.2rc1-Windows-RC.zip
 $actual = (Get-FileHash $zip.FullName -Algorithm SHA256).Hash
 $actual
 if ($actual -ne (Get-Content "$($zip.FullName).sha256").Split(' ')[0]) { throw 'Wrong checksum' }

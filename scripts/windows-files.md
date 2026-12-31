@@ -44,6 +44,7 @@ data/.gitkeep
 desktop/BAE.ico
 desktop/THIRD_PARTY.md
 desktop/build.py
+desktop/contracts.ps1
 desktop/inspect_pe.py
 desktop/launcher.py
 desktop/setup.nsi

@@ -1,6 +1,6 @@
-# 0.9.1 engineering candidate
+# 0.9.2-rc.1 engineering candidate
 
-Production is blocked. Record reviewer, date, exact commit and evidence for each open gate. A passing build cannot grant release approval.
+Desktop testing requires the additional Windows checklist in WINDOWS.md. Production is blocked. Record reviewer, date, exact commit and evidence for each open gate. A passing build cannot grant release approval.
 
 | Gate | Priority | Status and next check |
 |---|---|---|

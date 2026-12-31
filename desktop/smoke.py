@@ -65,8 +65,14 @@ stats = {
 
 
 def command(*args, **kw):
+    # NSIS /D= and _?= must be last and unquoted even with spaces.
+    line = (
+        (subprocess.list2cmdline(args[:-1]) + " " + args[-1])
+        if args[-1].startswith(("/D=", "_?="))
+        else args
+    )
     result = subprocess.run(
-        args, cwd=work, env=env, timeout=180, capture_output=True, **kw
+        line, cwd=work, env=env, timeout=180, capture_output=True, **kw
     )
     print(Path(args[0]).name, "exit", result.returncode, flush=True)
     assert result.returncode == 0, result.stderr[:300]
@@ -186,6 +192,16 @@ def workflow(code):
 def install():
     command(setup, "/S", "/D=" + str(app))
     assert exe.is_file() and (app / "Uninstall.exe").is_file()
+    import hashlib
+
+    for f in (dist / "BAE").rglob("*"):
+        if f.is_file():
+            installed = app / f.relative_to(dist / "BAE")
+            assert (
+                hashlib.sha256(f.read_bytes()).digest()
+                == hashlib.sha256(installed.read_bytes()).digest()
+            ), f.name
+    print("All installed bytes match")
     print("Installed", flush=True)
 
 
@@ -202,6 +218,14 @@ def test():
         page.goto(str(api.base_url))
         page.get_by_text("Create local account", exact=True).wait_for()
         browser.close()
+    duplicate = subprocess.Popen([exe], cwd=work, env=env)
+    for _ in range(100):
+        if windows([duplicate.pid], True):
+            break
+        time.sleep(0.2)
+    assert duplicate.wait(10) == 1 and proc.poll() is None
+    assert "failure RuntimeError" in log.read_text()
+    print("Second instance rejected")
     login(True)
     post("/api/import", text="name,location\nSynthetic,Test Town", save=True)
     post("/api/crm/1", stage="Qualified", contact="", note="Synthetic only")
@@ -243,6 +267,22 @@ def test():
         sum(x.memory_info().rss for x in children if x.is_running()) // 1048576
     )
     stats["idle_cpu"] = parent.cpu_percent(5)
+    if os.getenv("GITHUB_REF") == "refs/heads/main":
+        start = time.monotonic()
+        memory = []
+        while time.monotonic() - start < 600:
+            assert proc.poll() is None
+            assert (
+                api.get("/api/overview").raise_for_status().json()["received"] == 1234
+            )
+            memory.append(parent.memory_info().rss // 1048576)
+            time.sleep(5)
+        stats.update(
+            soak_seconds=round(time.monotonic() - start, 1),
+            polls=len(memory),
+            soak_rss=[min(memory), max(memory)],
+        )
+        reconcile()
     print(stats, flush=True)
     stop()
     launch(exe)

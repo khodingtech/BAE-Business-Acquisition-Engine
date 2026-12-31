@@ -1,5 +1,8 @@
-# Development status · 0.9.1 RC
+# Development status · 0.9.2-rc.1 Desktop
 
+## Desktop Edition
+
+Windows packaging candidate. Schema 009, Capital, authentication, eligibility checks and the single worker architecture are retained. No production acceptance. See WINDOWS.md, desktop CI and the attached evidence for the tested environment.
 ## Day 10 · Genesis
 
 Candidate only. Local 162 cases, Chromium and one hour with 290 completed jobs passed. Follow QUICK_START.md and RELEASE_CHECKLIST.md. Migration head remains 009. Production approval withheld. The financial, privacy and deployment restrictions remain in force. Check the exact tagged commit against the Windows Verify run and its Genesis-Windows-RC artifact.
