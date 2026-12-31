@@ -53,6 +53,8 @@ def serve(root):
                 access_log=False,
                 log_config=None,
                 proxy_headers=False,
+                # Keep browser polls away from the default five-second idle boundary.
+                timeout_keep_alive=15,
                 ws="none",
                 loop="asyncio",
                 http="h11",

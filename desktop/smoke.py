@@ -316,6 +316,8 @@ def test():
                 api.get("/api/overview").raise_for_status().json()["received"] == 1234
             )
             memory.append(parent.memory_info().rss // 1048576)
+            if len(memory) % 12 == 0:
+                print("Consecutive authenticated probes", len(memory), flush=True)
             time.sleep(5)
         stats.update(
             soak_seconds=round(time.monotonic() - start, 1),
