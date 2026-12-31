@@ -21,7 +21,7 @@ jobs:
           uv sync --locked --group desktop
           if ($LASTEXITCODE) { throw 'Desktop dependencies' }
           if (!(Test-Path "${env:ProgramFiles(x86)}\NSIS\makensis.exe")) {
-            choco install nsis -y --no-progress
+            choco install nsis --version=3.13.0 -y --no-progress
             if ($LASTEXITCODE) { throw 'NSIS installation' }
           }
           & "${env:ProgramFiles(x86)}\NSIS\makensis.exe" /VERSION
@@ -54,7 +54,9 @@ jobs:
           ./.venv/Scripts/python.exe tests/browser.py
       - name: Checksums
         run: |
-          Copy-Item WINDOWS.md,WINDOWS_EXECUTABLE_STANDARD.md dist/
+          Copy-Item WINDOWS.md,WINDOWS_EXECUTABLE_STANDARD.md,desktop/THIRD_PARTY.md dist/
+          Copy-Item frontend/package-lock.json dist/javascript-inventory.json
+          Get-Content dist/native.txt,dist/runtime.txt | Set-Content dist/executable-validation.txt
           Get-ChildItem dist -File | Sort-Object Name | ForEach-Object { (Get-FileHash $_.FullName).Hash.ToLower() + '  ' + $_.Name } | Set-Content -Encoding ascii dist/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:

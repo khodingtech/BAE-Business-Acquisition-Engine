@@ -61,6 +61,8 @@ for file in app.rglob("*.pyc"):
         file.unlink()
 licenses = app / "Notices"
 licenses.mkdir()
+for notice in nsis.parent.glob("*icense*.txt"):
+    shutil.copyfile(notice, licenses / ("NSIS-" + notice.name))
 inventory = []
 for pkg in metadata.distributions():
     name = pkg.metadata["Name"]
@@ -114,6 +116,26 @@ for doc in (
     "WINDOWS_EXECUTABLE_STANDARD.md",
 ):
     shutil.copyfile(doc, app / doc)
+# Reject checkout paths in the launcher, native libraries, frontend and migrations.
+origin = str(Path.cwd().resolve())
+markers = [
+    p.encode(enc)
+    for p in (origin, origin.replace(chr(92), "/"))
+    for enc in ("utf8", "utf-16le")
+]
+for path in app.rglob("*"):
+    if path.is_file() and path.suffix.lower() in (
+        ".exe",
+        ".dll",
+        ".pyd",
+        ".js",
+        ".py",
+        ".ini",
+        ".html",
+    ):
+        raw = path.read_bytes()
+        if any(key in raw for key in markers):
+            raise RuntimeError("Embedded checkout path: " + path.name)
 items = sorted(app.rglob("*"), reverse=True)
 with (
     Path("build/remove.nsh").open("w", encoding="utf-8-sig") as out,

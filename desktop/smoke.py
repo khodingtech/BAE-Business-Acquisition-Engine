@@ -189,8 +189,41 @@ def workflow(code):
     stats[code + "_seconds"] = round(time.monotonic() - t, 2)
 
 
-def install():
-    command(setup, "/S", "/D=" + str(app))
+def upgrade_wizard():
+    # Exercise the real wizard using its standard Next/Install/Finish controls.
+    wizard = subprocess.Popen([setup], cwd=work, env=env)
+    controls = []
+    user.GetDlgItem.restype = w.HWND
+
+    @ct.WINFUNCTYPE(w.BOOL, w.HWND, w.LPARAM)
+    def advance(hwnd, _):
+        owner = w.DWORD()
+        user.GetWindowThreadProcessId(hwnd, ct.byref(owner))
+        if owner.value != wizard.pid or not user.IsWindowVisible(hwnd):
+            return True
+        button = user.GetDlgItem(hwnd, 1)
+        if button and user.IsWindowEnabled(button) and user.IsWindowVisible(button):
+            label = ct.create_unicode_buffer(80)
+            user.GetWindowTextW(button, label, 80)
+            word = label.value.replace("&", "").split()
+            if word and word[0] in ("Next", "Install", "Finish"):
+                controls.append(word[0])
+                user.PostMessageW(button, 0x00F5, 0, 0)
+        return True
+
+    end = time.monotonic() + 120
+    while wizard.poll() is None and time.monotonic() < end:
+        user.EnumWindows(advance, 0)
+        time.sleep(0.5)
+    print("Wizard", controls[:8], "exit", wizard.poll(), flush=True)
+    assert wizard.poll() == 0 and {"Next", "Install", "Finish"}.issubset(controls)
+
+
+def install(upgrade=False):
+    if upgrade:
+        upgrade_wizard()
+    else:
+        command(setup, "/S", "/D=" + str(app))
     assert exe.is_file() and (app / "Uninstall.exe").is_file()
     import hashlib
 
@@ -201,6 +234,13 @@ def install():
                 hashlib.sha256(f.read_bytes()).digest()
                 == hashlib.sha256(installed.read_bytes()).digest()
             ), f.name
+    import winreg
+
+    with winreg.OpenKey(
+        winreg.HKEY_CURRENT_USER,
+        r"Software\Microsoft\Windows\CurrentVersion\Uninstall\KhodingBAE",
+    ) as entry:
+        assert winreg.QueryValueEx(entry, "DisplayIcon")[0].lower() == str(exe).lower()
     print("All installed bytes match")
     print("Installed", flush=True)
 
@@ -288,7 +328,7 @@ def test():
     launch(exe)
     login()
     stop()
-    install()
+    install(upgrade=True)
     launch(exe)
     login()
     stop()

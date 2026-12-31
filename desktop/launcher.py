@@ -8,6 +8,7 @@ from pathlib import Path
 import socket
 import subprocess
 import sys
+import traceback
 import threading
 import time
 
@@ -107,6 +108,7 @@ def main():
     os.chdir(sys._MEIPASS)
     root = Path(os.environ["LOCALAPPDATA"]) / "Khoding Technologies" / "BAE"
     root.mkdir(parents=True, exist_ok=True)
+    os.environ.pop("PLAYWRIGHT_NODEJS_PATH", None)
     os.environ["KH_DB"] = str(root / "local.db")
     log = RotatingFileHandler(
         root / "desktop.log", maxBytes=256000, backupCount=2, encoding="utf8"
@@ -138,7 +140,17 @@ def main():
             serve(root)
             logging.info("Stopped")
     except Exception as exc:
-        logging.error("Startup or runtime failure %s", type(exc).__name__)
+        # Retain locations and exception types only. Never log exception payloads.
+        frames = traceback.extract_tb(exc.__traceback__)
+        logging.error(
+            "Startup or runtime failure %s %s",
+            type(exc).__name__,
+            " > ".join(
+                f"{Path(frame.filename).name}:{frame.lineno}" for frame in frames[-10:]
+            ),
+        )
+        if isinstance(exc, ModuleNotFoundError):
+            logging.error("Missing bundled module %s", exc.name)
         raise
 
 
