@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+<title>Business Acquisition Engine</title>
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#74fff1"/><stop offset="1" stop-color="#09aafb"/></linearGradient>
+<linearGradient id="beam" x2="1" y2="1"><stop stop-color="#458eff"/><stop offset="1" stop-color="#ad70ff"/></linearGradient>
+</defs>
+<rect width="128" height="128" rx="30" fill="#101334"/>
+<path d="M25 86V25h46L54 42H42v27z" fill="url(#sky)"/>
+<path d="M25 103 44 84h34a8 8 0 0 0 0-16h-8l15-15a26 26 0 0 1-7 50z" fill="url(#beam)"/>
+<path d="m25 86 47-47-11-11 42-7-7 42-11-11-31 31-10 1-19 19z" fill="url(#sky)"/>
+<path d="M25 86 42 69v17L25 103z" fill="#2587ef"/>
+</svg>

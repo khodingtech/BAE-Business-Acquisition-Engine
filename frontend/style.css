@@ -1,22 +1,22 @@
 @import "tailwindcss";
 body {
-  --bg: #f4f6fa;
+  --bg: #f4f6ff;
   --panel: white;
   --ink: #16233b;
   --line: #dce3eb;
   --muted: #52637b;
-  --accent: #126452;
+  --accent: #4235bd;
   background: var(--bg);
   color: var(--ink);
   font: 15px/1.55 system-ui;
 }
 .dark {
-  --bg: #101722;
-  --panel: #192334;
+  --bg: #0d1126;
+  --panel: #171d37;
   --ink: white;
   --line: #364658;
   --muted: #bbc8d9;
-  --accent: #6ee7bd;
+  --accent: #69e4ef;
   color-scheme: dark;
 }
 main {
@@ -39,10 +39,10 @@ section {
   max-width: 410px;
   margin: 14vh auto;
   padding: 36px;
-  border-top: 5px solid #158467;
+  border-top: 5px solid #6154ed;
 }
 aside {
-  background: #112238;
+  background: #101334;
   color: white;
   padding: 24px 16px;
 }
@@ -72,7 +72,7 @@ aside button {
 .active,
 .primary,
 button:hover {
-  background: #106956;
+  background: #4939c9;
   color: white;
 }
 h1 {
@@ -256,7 +256,7 @@ input[type="checkbox"] {
   color: var(--ink);
 }
 .studio dialog::backdrop {
-  background: #101722;
+  background: #0d1126;
 }
 @media print {
   body:has(.studio .paper)
@@ -273,8 +273,92 @@ input[type="checkbox"] {
 }
 
 /* Keep controls reachable in dense registers and at narrow widths. */
-fieldset,main,section,.leadgrid>*,.leadrow>* {min-width:0;overflow-wrap:anywhere}
-input,select,textarea,button {max-width:100%}
-:focus-visible {outline:3px solid #398de5;outline-offset:3px}
-button:disabled {cursor:default;opacity:.65}
-@media(max-width:680px){main{padding:14px} .leadrow,.leadgrid {grid-template-columns:minmax(0,1fr)}}
+fieldset,
+main,
+section,
+.leadgrid > *,
+.leadrow > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+input,
+select,
+textarea,
+button {
+  max-width: 100%;
+}
+:focus-visible {
+  outline: 3px solid #398de5;
+  outline-offset: 3px;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+@media (max-width: 680px) {
+  main {
+    padding: 14px;
+  }
+  .leadrow,
+  .leadgrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+aside {
+  background: linear-gradient(170deg, #101334 30%, #1e2055);
+}
+aside h2 {
+  padding: 6px 0;
+  line-height: 1.2;
+}
+aside h2 small {
+  display: block;
+  font-size: 12px;
+  color: #74fff1;
+  font-weight: 500;
+  margin-top: 4px;
+}
+aside button.active {
+  box-shadow: inset 3px 0 #74fff1;
+}
+.login {
+  width: min(94%, 420px);
+  margin: clamp(20px, 10vh, 108px) auto;
+  border-top: 0;
+  box-shadow: 0 18px 60px #17175116;
+}
+.login h1 {
+  line-height: 1.1;
+  margin: 20px 0 8px;
+}
+.login form {
+  margin-top: 24px;
+}
+.login button {
+  width: 100%;
+  justify-content: center;
+  margin-top: 22px;
+}
+body:has(.login) {
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse at top left, #342779, transparent 65%),
+    radial-gradient(ellipse at bottom right, #104563, transparent 58%), #101334;
+}
+.metrics svg {
+  width: 40px;
+  height: 40px;
+  padding: 9px;
+  background: #eae7ff;
+  color: #4939c9;
+  border-radius: 12px;
+}
+.metrics section:nth-child(even) svg {
+  color: #006785;
+  background: #d5f8ff;
+}
+.metrics h2 {
+  font-size: 26px;
+  letter-spacing: -0.6px;
+}

@@ -26,6 +26,10 @@ def build():
             "pyproject.toml",
             "alembic.ini",
             "data/.gitkeep",
+            "frontend/public/engine.svg",
+            "docs/brand/overview.png",
+            "docs/brand/engine.png",
+            "docs/brand/autopilot.png",
         } and Path(name).suffix not in {
             ".md",
             ".py",

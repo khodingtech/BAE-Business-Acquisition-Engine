@@ -1,8 +1,66 @@
-# Khoding Technologies · Business Acquisition Engine
+<p align="center">
+  <img src="docs/brand/engine.png" width="144" height="144" alt="Business Acquisition Engine logo">
+</p>
 
-Local acquisition workspace for one agency. Release candidate 0.9.1. [Quick start](QUICK_START.md). Production blocked. See [release gates](RELEASE_CHECKLIST.md) and [Windows acceptance](FOUNDER_ACCEPTANCE.md). Begin with [installation](INSTALLATION.md), then [the operator guide](USER_GUIDE.md). See [verified status](DEVELOPMENT_STATUS.md), [privacy](PRIVACY.md) and [release gaps](LIMITATIONS.md) before using real records.
+<h1 align="center">Business Acquisition Engine</h1>
 
-The React build is served by FastAPI. No SaaS subscription, browser extension, API key or hosted database is required. Initial dependency downloads need internet. Public website checks make individual outbound requests. Local records remain in data/local.db by default.
+<p align="center">
+  <strong>From first lead to verified payment.</strong><br>
+  Khoding Technologies · South Africa
+</p>
+
+<p align="center">
+  <a href="INSTALLATION.md"><img alt="Windows 11" src="https://img.shields.io/badge/Windows-11-4939C9?style=flat-square"></a>
+  <a href="ARCHITECTURE.md"><img alt="Local-first with SQLite" src="https://img.shields.io/badge/local--first-SQLite-74FFF1?style=flat-square"></a>
+  <a href="RELEASE_CHECKLIST.md"><img alt="0.9.1 release candidate" src="https://img.shields.io/badge/0.9.1-RC-AD70FF?style=flat-square"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/khodingtech/business-acquisition-engine/actions/workflows/test.yml"><img alt="Windows verification on main" src="https://github.com/khodingtech/business-acquisition-engine/actions/workflows/test.yml/badge.svg?branch=main"></a>
+</p>
+
+<p align="center">
+  <a href="QUICK_START.md"><strong>Quick start</strong></a> ·
+  <a href="USER_GUIDE.md">User guide</a> ·
+  <a href="CHANGELOG.md">Release notes</a> ·
+  <a href="SECURITY.md">Security</a>
+</p>
+
+Business Acquisition Engine is a local CRM for small agencies. Research a business, turn verified findings into a proposal, and track the invoice and payment in South African rand. The customer record stays on your Windows PC.
+
+No subscription, hosted database or AI key is required. Setup downloads dependencies. Website checks require permission and internet access. The app never sends outreach or moves money.
+
+> **Release candidate for evaluation.** Use synthetic records while [production checks](RELEASE_CHECKLIST.md) remain open. The screenshots show the workspace on a fresh installation of the main branch.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/autopilot.png">
+  <img src="docs/brand/overview.png" alt="Business Acquisition Engine displaying the local workspace and module navigation">
+</picture>
+
+[Overview in light mode](docs/brand/overview.png) · [Autopilot in dark mode](docs/brand/autopilot.png)
+
+## How it works
+
+| Workspace | What you can do |
+| --- | --- |
+| Businesses | Import CSV or JSON, check duplicates and record sources. |
+| Intelligence | Check permitted websites and review the evidence behind each finding. |
+| Lead intelligence | Prioritise opportunities and match services to verified needs. |
+| Sales CRM | Assign leads, manage consent and track follow-ups. |
+| Document Studio | Prepare proposals, quotations and editable outreach drafts for review. |
+| Autopilot | Preview a workflow, schedule local tasks and inspect retries. |
+| Finance | Approve invoices, reconcile verified receipts and review cash flow in ZAR. |
+
+## Get started
+
+Follow the [Windows setup guide](QUICK_START.md). For an existing installation, [back up the database](RECOVERY_GUIDE.md) before upgrading. The default database is stored in <code>data/local.db</code>.
+
+[Founder acceptance](FOUNDER_ACCEPTANCE.md) · [Testing](TESTING.md) · [Privacy](PRIVACY.md) · [Architecture](ARCHITECTURE.md) · [Known limitations](LIMITATIONS.md)
+
+**Topics** · [CRM](https://github.com/topics/crm) · [Local-first](https://github.com/topics/local-first) · [Sales pipeline](https://github.com/topics/sales-pipeline) · [Workflow automation](https://github.com/topics/workflow-automation) · [Invoicing](https://github.com/topics/invoicing) · [South Africa](https://github.com/topics/south-africa)
+
+<details>
+<summary><strong>Module guides and Windows verification commands</strong></summary>
 
 ## Business discovery
 
@@ -18,7 +76,7 @@ Use Lead intelligence to review the priority queue, inspect evidence and record 
 
 ## Local verification
 
-Development milestone 0.1.1 includes a Windows startup check and an isolated benchmark. Run .\.venv\Scripts\python.exe -m scripts.benchmark after installation. See [current evidence and release gates](DEVELOPMENT_STATUS.md) before treating this as a verified Windows build.
+The project includes a Windows startup check and an isolated benchmark. Run .\.venv\Scripts\python.exe -m scripts.benchmark after installation. See [current evidence and release gates](DEVELOPMENT_STATUS.md) before treating this as a verified Windows build.
 
 ### Windows 11 PowerShell
 
@@ -52,7 +110,7 @@ Invoke-RestMethod http://127.0.0.1:8000/setup
 Start-Process http://127.0.0.1:8000/
 ~~~
 
-Register a temporary account and enter a synthetic record. In the first window press Ctrl+C, run the following commands and sign in again. Confirm the same record appears. The database check should print 006, ok and an empty list.
+Register a temporary account and enter a synthetic record. In the first window press Ctrl+C, run the following commands and sign in again. Confirm the same record appears. The database check should print 009, ok and an empty list.
 
 ~~~powershell
 .\.venv\Scripts\python.exe -c "import os,sqlite3; db=sqlite3.connect(os.environ['KH_DB']); print(db.execute('select version_num from alembic_version').fetchone(), db.execute('pragma integrity_check').fetchone(), db.execute('pragma foreign_key_check').fetchall()); db.close()"
@@ -61,22 +119,24 @@ Register a temporary account and enter a synthetic record. In the first window p
 
 For ordinary startup stop the test server, open a fresh PowerShell window from the project root and run .\scripts\start.ps1 without the temporary KH_DB setting. Keep test and operational records separate. No paid service or API key is needed.
 
-## Sales CRM · 0.5.0
+## Sales CRM
 
 The existing owner signs in with the employee field blank. Open Sales CRM to assign records, manage pipeline stages, record public contacts and consent, schedule internal tasks, review commercial terms and onboard clients. Team and role management are owner-only. Employees use the Sales CRM workspace with permissions checked by the backend. See [operating steps](USER_GUIDE.md), [local access boundaries](SECURITY.md) and [upgrade instructions](DATABASE.md). Keep the server on loopback.
 
-## Document Studio · 0.6.0
+## Document Studio
 
 Open Document Studio → Branding as the owner. Configure only verified public information. In New document select a business and format, generate a draft, edit and preview a new version, then request review. Use the Vault for version history and PDF, printable HTML or text. Only record actual authorised delivery. No email, messaging, signature or payment service is connected.
 
 See the [operator guide](USER_GUIDE.md), [security boundaries](SECURITY.md), [document backup](DATABASE.md) and [candidate validation procedure](docs/REAL_VALIDATION.md). Use the dedicated studio for commercial versions. Earlier business-profile documents remain separate.
 
-## Autopilot · 0.7.0
+## Autopilot
 
 Sign in as owner and open Autopilot → Library → Business Acquisition Autopilot. Start with a single verified business ID and use Dry run before saving. Activate explicitly, then choose Run now. Review the exact site permission, qualified package, document versions and internal task in Runs. Nothing is sent. See [workflow operations](AUTOMATIONS.md), [backup procedure](DATABASE.md) and [controlled validation](docs/REAL_VALIDATION.md). One local application instance must remain running for schedules.
 
-## Capital · 0.8.0
+## Capital
 
-Open Finance → Invoices to start with an accepted Studio quotation or enter line items. Submit, approve and record actual delivery in separate steps. Payments require verification before they change Capital cash flow. The owner can still access the legacy ledger for earlier invoices. Never enter a transaction in both workflows.
+Open Finance → Invoices to start with an accepted Studio quotation or enter line items. Submit, approve and record actual delivery in separate steps. Payments require verification before they change Capital cash flow. Earlier invoices remain in the historical ledger. Only Capital records new transactions.
 
 [Operator instructions](USER_GUIDE.md) · [Financial controls](SECURITY.md) · [Recurring drafts](AUTOMATIONS.md) · [Benchmark and verification](TESTING.md). Development use only. Management reports are unaudited. Feature development freezes at v0.8.0.
+
+</details>

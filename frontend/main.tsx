@@ -124,9 +124,15 @@ function App() {
     <fieldset disabled={busy}>
       {!info ? (
         <main className="login">
-          <Layers size={40} />
-          <h1>Khoding</h1>
-          <p>Business Acquisition Engine</p>
+          <img
+            className="brand-mark"
+            width="68"
+            height="68"
+            src="/engine.svg"
+            alt=""
+          />
+          <h1>Business Acquisition Engine</h1>
+          <p>Khoding Technologies · South Africa</p>
           {setup !== undefined && (
             <Form
               label={setup ? "Create local account" : "Sign in"}
@@ -153,7 +159,10 @@ function App() {
         <div className="shell">
           <aside>
             <h2>
-              <Layers /> Khoding
+              <img width="42" height="42" src="/engine.svg" alt="" />{" "}
+              <span>
+                Khoding<small>Acquisition Engine</small>
+              </span>
             </h2>
             {[
               "Overview",
@@ -242,7 +251,7 @@ function App() {
             )}
             {page === "Overview" && (
               <>
-                <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+                <div className="metrics grid gap-4 md:grid-cols-2 xl:grid-cols-4">
                   {[
                     ["Businesses", info.businesses, Building2],
                     ["Qualified", info.qualified, Users],
@@ -279,7 +288,7 @@ function App() {
                         </p>
                         <progress
                           aria-label={r.stage}
-                          className="w-full accent-teal-700"
+                          className="w-full accent-indigo-600"
                           value={r.total}
                           max={info.businesses}
                         />

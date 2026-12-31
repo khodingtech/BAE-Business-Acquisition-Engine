@@ -40,6 +40,9 @@ connectors/files.py
 data/.gitkeep
 docs/README.md
 docs/REAL_VALIDATION.md
+docs/brand/autopilot.png
+docs/brand/engine.png
+docs/brand/overview.png
 frontend/Capital.tsx
 frontend/Intelligence.tsx
 frontend/Leads.tsx
@@ -50,6 +53,7 @@ frontend/index.html
 frontend/main.tsx
 frontend/package-lock.json
 frontend/package.json
+frontend/public/engine.svg
 frontend/style.css
 frontend/tsconfig.json
 frontend/vite.config.js
