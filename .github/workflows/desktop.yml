@@ -91,7 +91,20 @@ jobs:
           test -s Business-Acquisition-Engine-0.9.2rc1-Windows-RC.zip
           unzip -tq BAE-Portable.zip
           unzip -Z1 BAE-Portable.zip | grep -Fx 'BAE/BAE.exe'
-          if unzip -Z1 BAE-Portable.zip | grep -Ei '\.(sqlite|db|pem|key|env)$'; then exit 1; fi
+          # Only the exact public CA roots from locked certifi 2026.11.20 may ship.
+          python3 - <<'PYTHON'
+          import hashlib, zipfile
+          from pathlib import PurePosixPath
+          with zipfile.ZipFile("BAE-Portable.zip") as kit:
+              roots="BAE/_internal/certifi/cacert.pem"
+              assert kit.namelist().count(roots)==1
+              assert hashlib.sha256(kit.read(roots)).hexdigest()=="bb92c6ac31c92f4f553bffd6bf093db02c858c23e111b0b4df9bafa3fdbe00d1"
+              for name in kit.namelist():
+                  path=PurePosixPath(name.lower())
+                  assert not path.is_absolute() and ".." not in path.parts
+                  if name != roots and (path.name==".env" or path.suffix in {".sqlite",".sqlite3",".db",".pem",".key",".pfx",".p12",".env"}):
+                      raise SystemExit("Unexpected data or key material in archive")
+          PYTHON
           cat SHA256SUMS.txt metrics.json native.txt
           gh release create v0.9.2-rc.1 --target "$GITHUB_SHA" --prerelease --latest=false \
             --title "Business Acquisition Engine · Desktop Edition v0.9.2-rc.1" \
