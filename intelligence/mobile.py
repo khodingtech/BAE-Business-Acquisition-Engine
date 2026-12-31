@@ -1,6 +1,8 @@
 """Render an inert HTML subset. No JavaScript, browsing or remote assets."""
 
 import shutil
+import os
+from pathlib import Path
 import subprocess
 import sys
 import time
@@ -9,6 +11,16 @@ from contextlib import suppress
 import psutil
 from bs4 import BeautifulSoup
 from playwright.sync_api import sync_playwright
+
+
+def edge_path():
+    for folder in ("ProgramFiles(x86)", "ProgramFiles"):
+        base = os.environ.get(folder)
+        if base:
+            edge = Path(base) / "Microsoft/Edge/Application/msedge.exe"
+            if edge.is_file():
+                return str(edge)
+    raise FileNotFoundError("Microsoft Edge")
 
 
 def _render(body):
@@ -33,7 +45,9 @@ def _render(body):
     )
     with sync_playwright() as pw:
         browser = pw.chromium.launch(
-            executable_path=shutil.which("chromium"),
+            executable_path=edge_path()
+            if getattr(sys, "frozen", False)
+            else shutil.which("chromium"),
             timeout=10000,
             chromium_sandbox=True,
             args=["--disable-background-networking", "--disable-gpu"],
@@ -64,7 +78,9 @@ def measure(body):
         raise ValueError
     start = time.monotonic()
     with subprocess.Popen(
-        [sys.executable, "-m", "intelligence.mobile"],
+        [sys.executable, "--layout"]
+        if getattr(sys, "frozen", False)
+        else [sys.executable, "-m", "intelligence.mobile"],
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=subprocess.DEVNULL,

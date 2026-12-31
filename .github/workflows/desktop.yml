@@ -1,0 +1,64 @@
+name: Windows Desktop
+on:
+  push:
+    branches: [main, desktop-rc]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-2025
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - uses: astral-sh/setup-uv@v7
+      - name: Locked tools and frontend
+        run: |
+          ./scripts/install.ps1
+          uv sync --locked --group desktop
+          if ($LASTEXITCODE) { throw 'Desktop dependencies' }
+          if (!(Test-Path "${env:ProgramFiles(x86)}\NSIS\makensis.exe")) {
+            choco install nsis -y --no-progress
+            if ($LASTEXITCODE) { throw 'NSIS installation' }
+          }
+          & "${env:ProgramFiles(x86)}\NSIS\makensis.exe" /VERSION
+          ./.venv/Scripts/python.exe scripts/bundle.py
+      - name: Freeze and compile installer
+        run: ./.venv/Scripts/python.exe desktop/build.py
+      - name: Validate native imports
+        run: ./.venv/Scripts/python.exe desktop/inspect_pe.py dist/BAE dist/BAE-Setup.exe | Tee-Object dist/native.txt
+      - name: Exercise installer and portable executable
+        if: success() || (failure() && hashFiles('dist/BAE-Setup.exe') != '')
+        run: ./.venv/Scripts/python.exe -u desktop/smoke.py | Tee-Object dist/runtime.txt
+      - name: Windows diagnostics
+        if: failure()
+        run: |
+          Get-WinEvent -FilterHashtable @{LogName='Application';StartTime=(Get-Date).AddMinutes(-30)} -ErrorAction SilentlyContinue | Where-Object { $_.Message -match 'BAE.exe|BAE-Setup.exe' } | Select-Object -First 5 -Property Id,ProviderName,Message
+      - name: Security and inventories
+        if: always()
+        run: |
+          ./.venv/Scripts/python.exe scripts/audit_deps.py | Tee-Object dist/python-audit.txt
+          if ($LASTEXITCODE) { throw 'Python audit' }
+          npm.cmd --prefix frontend audit --json > dist/npm-audit.json
+          if ($LASTEXITCODE) { throw 'JS audit' }
+          Copy-Item dist/BAE/inventory.json dist/
+      - name: Verify source regression suite
+        run: |
+          ./.venv/Scripts/playwright.exe install chromium
+          if ($LASTEXITCODE) { throw 'Chromium installation' }
+          ./.venv/Scripts/python.exe -m pytest -q
+          if ($LASTEXITCODE) { throw 'Regression suite' }
+          ./.venv/Scripts/python.exe tests/browser.py
+      - name: Checksums
+        run: |
+          Copy-Item WINDOWS.md,WINDOWS_EXECUTABLE_STANDARD.md dist/
+          Get-ChildItem dist -File | Sort-Object Name | ForEach-Object { (Get-FileHash $_.FullName).Hash.ToLower() + '  ' + $_.Name } | Set-Content -Encoding ascii dist/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BAE-Windows-x64
+          path: dist/*.*
+          retention-days: 7
+          if-no-files-found: error

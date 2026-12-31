@@ -1,5 +1,6 @@
 # Reviewed Windows kit files
 
+.github/workflows/desktop.yml
 ARCHITECTURE.md
 AUDIT_FINDINGS.md
 AUTOMATIONS.md
@@ -18,6 +19,8 @@ ROADMAP.md
 SECURITY.md
 TESTING.md
 USER_GUIDE.md
+WINDOWS.md
+WINDOWS_EXECUTABLE_STANDARD.md
 alembic.ini
 automation/definitions.py
 automation/pilot.py
@@ -38,6 +41,13 @@ backend/team.py
 connectors/discovery.py
 connectors/files.py
 data/.gitkeep
+desktop/BAE.ico
+desktop/THIRD_PARTY.md
+desktop/build.py
+desktop/inspect_pe.py
+desktop/launcher.py
+desktop/setup.nsi
+desktop/smoke.py
 docs/README.md
 docs/REAL_VALIDATION.md
 docs/brand/autopilot.png

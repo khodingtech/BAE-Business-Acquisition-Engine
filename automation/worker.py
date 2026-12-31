@@ -168,7 +168,13 @@ def maintain_leads():
 async def lifespan(app):
     from backend.instance import exclusive
 
-    with exclusive():
+    from contextlib import nullcontext
+
+    with (
+        nullcontext()
+        if getattr(getattr(app, "state", None), "desktop_locked", False)
+        else exclusive()
+    ):
         async with running():
             yield
 
