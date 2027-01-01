@@ -23,6 +23,7 @@ def build():
             continue
         if name not in {
             "uv.lock",
+            "LICENSE",
             "pyproject.toml",
             "alembic.ini",
             "data/.gitkeep",
