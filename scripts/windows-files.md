@@ -55,6 +55,7 @@ docs/README.md
 docs/REAL_VALIDATION.md
 docs/brand/autopilot.png
 docs/brand/engine.png
+docs/brand/khoding-technologies.webp
 docs/brand/overview.png
 frontend/Capital.tsx
 frontend/Intelligence.tsx

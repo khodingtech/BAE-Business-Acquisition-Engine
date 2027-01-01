@@ -32,6 +32,7 @@ def build():
             "desktop/setup.nsi",
             ".github/workflows/desktop.yml",
             "docs/brand/overview.png",
+            "docs/brand/khoding-technologies.webp",
             "docs/brand/engine.png",
             "docs/brand/autopilot.png",
         } and Path(name).suffix not in {
