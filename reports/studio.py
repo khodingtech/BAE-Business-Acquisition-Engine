@@ -5,12 +5,10 @@ import struct
 import textwrap
 from decimal import Decimal
 from html import escape
-from io import BytesIO
 from typing import Literal
 
 from pydantic import Field
-from reportlab.lib.colors import HexColor
-from reportlab.pdfgen.canvas import Canvas
+from reports.pages import Pages
 
 from backend.team import check
 from intelligence.commercial import Input, Money, Reason, cents
@@ -327,48 +325,44 @@ def export(x, fmt):
             )
             + "</html>"
         ).encode()
-    buf = BytesIO()
-    pdf = Canvas(buf, pagesize=(595, 842), pageCompression=1)
+    pdf = Pages()
 
     def page():
-        check(pdf.getPageNumber() <= 40, "Document exceeds 40 pages", 400)
-        pdf.setFillColor(HexColor(color))
-        pdf.rect(42, 798, 510, 5, fill=1, stroke=0)
-        pdf.setFillColor(HexColor("#475569"))
-        pdf.setFont("Helvetica", 9)
-        pdf.drawString(42, 28, x["number"] + "   /   " + x["state"])
-        pdf.drawRightString(550, 28, str(pdf.getPageNumber()))
+        check(pdf.number <= 40, "Document exceeds 40 pages", 400)
+        pdf.colour(color)
+        pdf.rect(42, 798, 510, 5)
+        pdf.colour("#475569")
+        pdf.style(9)
+        pdf.text(42, 28, x["number"] + "   /   " + x["state"])
+        pdf.text(550 - 5 * len(str(pdf.number)), 28, str(pdf.number))
         return 765
 
     y = page()
     for i, j, w, k in pixels:
-        pdf.setFillColor(HexColor(k))
-        pdf.rect(42 + i, y - j, w, 1, fill=1, stroke=0)
+        pdf.colour(k)
+        pdf.rect(42 + i, y - j, w, 1)
     if pixels:
         y -= 90
     for n, (heading, v) in enumerate(content):
         if n == 2 and x["kind"] == "Proposal":
             y -= 112
-            pdf.setFillColor(HexColor(color))
-            pdf.rect(42, y + 25, 74, 5, stroke=0, fill=1)
-            pdf.setFillColor(HexColor("#14243b"))
-            pdf.setFont("Helvetica-Bold", 30)
-            pdf.drawString(42, y - 20, "Business proposal")
+            pdf.colour(color)
+            pdf.rect(42, y + 25, 74, 5)
+            pdf.colour("#14243b")
+            pdf.style(30, True)
+            pdf.text(42, y - 20, "Business proposal")
             y -= 58
         if n == 4 and x["kind"] == "Proposal":
-            pdf.showPage()
+            pdf.advance()
             y = page()
         if heading:
             y -= 10
         for line in textwrap.wrap(v, width=34 if heading else 65) or [""]:
             if y < 65:
-                pdf.showPage()
+                pdf.advance()
                 y = page()
-            pdf.setFillColor(HexColor("#14243b" if heading else "#334155"))
-            pdf.setFont(
-                "Helvetica-Bold" if heading else "Helvetica", 14 if heading else 10
-            )
-            pdf.drawString(42, y, line)
+            pdf.colour("#14243b" if heading else "#334155")
+            pdf.style(14 if heading else 10, heading)
+            pdf.text(42, y, line)
             y -= 21 if heading else 15
-    pdf.save()
-    return buf.getvalue()
+    return pdf.finish()

@@ -44,6 +44,7 @@ data/.gitkeep
 desktop/BAE.ico
 desktop/THIRD_PARTY.md
 desktop/build.py
+desktop/checks.py
 desktop/contracts.ps1
 desktop/inspect_pe.py
 desktop/launcher.py
@@ -89,6 +90,7 @@ migrations/versions/intelligence.py
 migrations/versions/sales.py
 migrations/versions/studio.py
 pyproject.toml
+reports/pages.py
 reports/pdf.py
 reports/studio.py
 scripts/audit_benchmark.py
@@ -106,5 +108,7 @@ scripts/start.ps1
 scripts/windows-files.md
 tests/browser.py
 tests/fixture_app.py
+tests/test_desktop_review.py
 tests/test_flow.py
+tests/test_pages.py
 uv.lock

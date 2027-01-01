@@ -36,12 +36,11 @@ def main():
                     "fixes",
                     v["fix_versions"],
                 )
-        if proc.returncode and (proc.returncode != 1 or issues != ["CVE-2026-137940"]):
+        if proc.returncode:
             raise SystemExit(proc.returncode)
         if issues:
-            print(
-                "SEC-01 OPEN. Engineering checks may continue. No production approval."
-            )
+            raise SystemExit("Dependency audit findings must be resolved")
+        print("Dependency scan complete. No known advisories reported.")
 
 
 if __name__ == "__main__":

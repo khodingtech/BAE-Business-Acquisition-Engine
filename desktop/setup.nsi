@@ -9,11 +9,11 @@ InstallDirRegKey HKCU "Software\Khoding Technologies\BAE" "Directory"
 SetCompressor /SOLID lzma
 SetCompressorDictSize 16
 BrandingText "Khoding Technologies  |  Desktop RC"
-VIProductVersion "0.9.2.1"
+VIProductVersion "0.9.2.2"
 VIAddVersionKey "ProductName" "Business Acquisition Engine"
 VIAddVersionKey "CompanyName" "Khoding Technologies"
 VIAddVersionKey "FileDescription" "BAE per-user installer"
-VIAddVersionKey "FileVersion" "0.9.2-rc.1"
+VIAddVersionKey "FileVersion" "0.9.2-rc.2"
 VIAddVersionKey "LegalCopyright" "Khoding Technologies"
 !define MUI_ICON "BAE.ico"
 !define MUI_UNICON "BAE.ico"
@@ -46,9 +46,14 @@ ready:
 Section
   SetShellVarContext current
   StrCmp $INSTDIR "$LOCALAPPDATA\Khoding Technologies\BAE" invalid
+  IfFileExists "$INSTDIR\_internal\PIL\*.*" old 0
   IfFileExists "$INSTDIR\*.*" 0 empty
   IfFileExists "$INSTDIR\BAE.exe" 0 invalid
   IfFileExists "$INSTDIR\Uninstall.exe" empty invalid
+old:
+  MessageBox MB_ICONSTOP "Back up and uninstall the previous edition first. Then install in a new folder." /SD IDOK
+  SetErrorLevel 4
+  Abort
 invalid:
   MessageBox MB_ICONSTOP "Choose a new empty program folder or the previous BAE installation." /SD IDOK
   SetErrorLevel 3
@@ -58,16 +63,18 @@ empty:
   CreateDirectory "$LOCALAPPDATA\Khoding Technologies\BAE"
   FileOpen $1 "$LOCALAPPDATA\Khoding Technologies\BAE\setup.log" a
   FileSeek $1 0 END
-  FileWrite $1 "Installing 0.9.2-rc.1$\r$\n"
+  FileWrite $1 "Installing 0.9.2-rc.2$\r$\n"
   SetOutPath "$INSTDIR"
   SetOverwrite on
   File /r "..\dist\BAE\*"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   CreateShortCut "$DESKTOP\Business Acquisition Engine.lnk" "$INSTDIR\BAE.exe"
   CreateShortCut "$SMPROGRAMS\Business Acquisition Engine.lnk" "$INSTDIR\BAE.exe"
+  CreateShortCut "$SMPROGRAMS\BAE - Check this PC.lnk" "$INSTDIR\BAE.exe" "--offline"
+  CreateShortCut "$SMPROGRAMS\BAE - Test backup.lnk" "$INSTDIR\BAE.exe" "--migration"
   WriteRegStr HKCU "Software\Khoding Technologies\BAE" "Directory" "$INSTDIR"
   WriteRegStr HKCU "${REG}" "DisplayName" "Business Acquisition Engine"
-  WriteRegStr HKCU "${REG}" "DisplayVersion" "0.9.2-rc.1"
+  WriteRegStr HKCU "${REG}" "DisplayVersion" "0.9.2-rc.2"
   WriteRegStr HKCU "${REG}" "Publisher" "Khoding Technologies"
   WriteRegStr HKCU "${REG}" "DisplayIcon" "$INSTDIR\BAE.exe"
   WriteRegStr HKCU "${REG}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
@@ -81,6 +88,8 @@ Section "Uninstall"
   Delete "$DESKTOP\Business Acquisition Engine.lnk"
   Delete "$SMPROGRAMS\Business Acquisition Engine.lnk"
   DeleteRegKey HKCU "${REG}"
+  Delete "$SMPROGRAMS\BAE - Check this PC.lnk"
+  Delete "$SMPROGRAMS\BAE - Test backup.lnk"
   DeleteRegKey HKCU "Software\Khoding Technologies\BAE"
   !include "..\build\remove.nsh"
   Delete "$INSTDIR\Uninstall.exe"

@@ -66,6 +66,8 @@ for notice in nsis.parent.glob("*icense*.txt"):
 inventory = []
 for pkg in metadata.distributions():
     name = pkg.metadata["Name"]
+    if name and name.lower() in ("pillow", "reportlab"):
+        raise RuntimeError("Unexpected image dependency")
     if not name:
         continue
     info = dict(

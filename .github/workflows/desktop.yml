@@ -65,7 +65,7 @@ jobs:
           retention-days: 7
           if-no-files-found: error
   prerelease:
-    if: github.repository == 'khodingtech/business-acquisition-engine' && github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[ship v0.9.2-rc.1]')
+    if: github.repository == 'khodingtech/business-acquisition-engine' && github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[ship v0.9.2-rc.2]')
     needs: package
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -88,7 +88,7 @@ jobs:
           tr -d '\r' < SHA256SUMS.txt | sha256sum --strict -c -
           test -s BAE-Setup.exe
           test -s BAE-Portable.zip
-          test -s Business-Acquisition-Engine-0.9.2rc1-Windows-RC.zip
+          test -s Business-Acquisition-Engine-0.9.2rc2-Windows-RC.zip
           unzip -tq BAE-Portable.zip
           unzip -Z1 BAE-Portable.zip | grep -Fx 'BAE/BAE.exe'
           # Only the exact public CA roots from locked certifi 2026.11.20 may ship.
@@ -106,7 +106,7 @@ jobs:
                       raise SystemExit("Unexpected data or key material in archive")
           PYTHON
           cat SHA256SUMS.txt metrics.json native.txt
-          gh release create v0.9.2-rc.1 --target "$GITHUB_SHA" --prerelease --latest=false \
-            --title "Business Acquisition Engine · Desktop Edition v0.9.2-rc.1" \
-            --notes "Unsigned Windows x64 evaluation build by Khoding Technologies. Read WINDOWS.md and verify SHA256SUMS.txt. Install BAE-Setup.exe or extract the entire BAE-Portable.zip and open BAE.exe inside BAE. Microsoft Edge is required. No developer tools are needed. Back up first. Both editions share per-user data. Windows Server CI is not Windows 11 laptop acceptance. Production blocked including CVE-2026-137940 in Pillow 13.0.0. Do not bypass security warnings. Tested commit $GITHUB_SHA." \
+          gh release create v0.9.2-rc.2 --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "Business Acquisition Engine · Desktop Edition v0.9.2-rc.2" \
+            --notes "Unsigned Windows x64 evaluation build by Khoding Technologies. Read WINDOWS.md and verify SHA256SUMS.txt. Install BAE-Setup.exe or extract the entire BAE-Portable.zip and open BAE.exe inside BAE. Microsoft Edge is required. No developer tools are needed. Back up first. Both editions share per-user data. Windows Server CI is not Windows 11 laptop acceptance. Pillow removed. Uninstall rc.1 before installing rc.2 after backup. Production remains blocked pending founder acceptance. Do not bypass security warnings. Tested commit $GITHUB_SHA." \
             BAE-Setup.exe *.zip *.md *.txt *.json *.sha256

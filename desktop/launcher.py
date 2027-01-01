@@ -33,7 +33,7 @@ def layout():
         target.write(str(_render(source.read(180001))).encode("ascii"))
 
 
-def serve(root):
+def serve(root, probe=None):
     import http.client
     import uvicorn
     from backend.app import app
@@ -78,6 +78,9 @@ def serve(root):
                 if check.getresponse().read() not in (b"true", b"false"):
                     raise RuntimeError("Readiness failed")
             logging.info("Ready on loopback port %d", port)
+            if probe:
+                probe(port)
+                return
             # Do not pass the PyInstaller DLL search path to the external browser.
             ctypes.windll.kernel32.SetDllDirectoryW(None)
             try:
@@ -158,6 +161,10 @@ def main():
 
 if __name__ == "__main__":
     multiprocessing.freeze_support()
+    if sys.argv[1:2] in (["--offline"], ["--migration"]):
+        from desktop.checks import run
+
+        sys.exit(run(sys.argv[1][2:], serve, "--quiet" in sys.argv))
     if sys.argv[1:] == ["--layout"]:
         layout()
     else:

@@ -12,7 +12,7 @@
 <p align="center">
   <a href="WINDOWS.md"><img alt="Windows 11" src="https://img.shields.io/badge/Windows-11-4939C9?style=flat-square"></a>
   <a href="ARCHITECTURE.md"><img alt="Local-first with SQLite" src="https://img.shields.io/badge/local--first-SQLite-74FFF1?style=flat-square"></a>
-  <a href="RELEASE_CHECKLIST.md"><img alt="0.9.2-rc.1 desktop candidate" src="https://img.shields.io/badge/0.9.2--rc.1-Desktop-AD70FF?style=flat-square"></a>
+  <a href="RELEASE_CHECKLIST.md"><img alt="0.9.2-rc.2 desktop candidate" src="https://img.shields.io/badge/0.9.2--rc.2-Desktop-AD70FF?style=flat-square"></a>
 </p>
 
 <p align="center">

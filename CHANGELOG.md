@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.9.2-rc.2 · Acceptance checks
+
+Removed Pillow and ReportLab, added PDF content regressions and local Windows verification shortcuts. Back up and remove RC1 before installing in a fresh folder. No database schema change. Evaluation only.
 ## 0.9.2-rc.1 · Desktop Edition
 
 Per-user NSIS setup and portable x64 folder with frozen runtime, app-mode Edge window, loopback readiness probe, private workspace and Windows executable verification. Existing migrations preserved. Unsigned evaluation build only.

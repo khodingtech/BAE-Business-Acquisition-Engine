@@ -87,3 +87,9 @@ Recommend requiring Windows Verify and review for main, restricting tag creation
 
 ## Desktop candidate
 ReportLab 5.2.0 still requires Pillow 13.0.0 or later. GitHub Advisory Database, OSV and PyPI still report CVE-2026-137940, affected through 13.0.0 with no available patched release found. The constrained PDF paths avoid ImageMath. This does not establish absence of risk. Keep SEC-01 blocked and rerun the full export suite after remediation. This evaluation build has no trusted Authenticode signature. Do not bypass SmartScreen, install DLLs from download sites or disable protections. The per-user workspace inherits account folder ACLs. Use BitLocker or available device encryption. The loopback interface is reachable from local processes. Only use a trusted single-user computer and create the owner immediately. Do not expose a port or enable remote browser debugging.
+
+## Desktop RC2 · SEC-01 remediation
+
+This section supersedes the Pillow status for RC2 only. On 1 January 2027 GitHub Advisory Database, OSV and PyPI still showed no patched version for CVE-2026-137940. RC2 removes ReportLab and Pillow from the locked dependency graph. It uses BSD-3-Clause pypdf 7.4.2 without image extras to write A4 pages with built-in fonts, hex-encoded literal text and bounded colour rectangles for validated BMP spans. No executable templates, remote images or imported customer PDFs are used. Dependency auditing now fails on any reported finding. Desktop assembly also rejects either retired package. A clean installation is required. Existing installations and historical releases are unchanged. This remediation does not grant general production security approval.
+
+The optional migration check is for trusted local backups only. It never starts the scheduler or modifies the selected source file. The PC check uses a separate temporary database. Redacted check reports are diagnostic evidence and are not cryptographically signed attestations.

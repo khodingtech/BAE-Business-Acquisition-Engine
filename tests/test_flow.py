@@ -340,11 +340,7 @@ def test_whitespace_and_pdf_safety(business_record, monkeypatch):
         ).status_code
         == 400
     )
-    from PIL import Image
-
-    monkeypatch.setattr(
-        Image, "open", lambda *args, **kw: pytest.fail("Unexpected image read")
-    )
+    guard_image_reads(monkeypatch)
     n = post("document/1", kind="Proposal", body='<img src="untrusted.tiff"/>')
     assert client.get(f"/api/pdf/{n}").content.startswith(b"%PDF")
 
@@ -1545,10 +1541,9 @@ def test_studio_channel(business_record):
 
 
 def test_studio_exports(business_record, monkeypatch):
-    from PIL import Image
     import struct, base64
 
-    monkeypatch.setattr(Image, "open", lambda *a, **kw: pytest.fail("Unexpected read"))
+    guard_image_reads(monkeypatch)
     for data in ["../logo", "https://example.org", "PHN2Zz4="]:
         studio("brand", 400, name="Test", logo=data)
     raw = b"BM" + struct.pack("<IIIIiiHHI", 58, 0, 54, 40, 1, 1, 1, 24, 0) + bytes(24)
@@ -2894,3 +2889,21 @@ def test_jobs_keep_workflow_status(signed_in, monkeypatch):
     assert record["state"] == "PENDING"
     assert record["workflow_state"] == "RETRY_SCHEDULED"
     assert record["workflow_state"] == details(run)["run"]["state"]
+
+
+def guard_image_reads(monkeypatch):
+    import builtins
+    import io
+
+    for module in (builtins, io):
+
+        def checked(path, *args, _open=module.open, **kwargs):
+            if (
+                str(path)
+                .lower()
+                .endswith((".tif", ".tiff", ".bmp", ".png", ".jpg", "/secret", "/logo"))
+            ):
+                pytest.fail("Unexpected external image read")
+            return _open(path, *args, **kwargs)
+
+        monkeypatch.setattr(module, "open", checked)

@@ -348,6 +348,17 @@ def test():
     login()
     stop()
     print("Verified portable restore")
+    command(portable, "--offline", "--quiet")
+    review = root.parent / "BAE Review"
+    print(
+        "Isolated workstation check", json.loads((review / "offline.json").read_text())
+    )
+    shutil.copyfile(backup, review / "backup.db")
+    command(portable, "--migration", "--quiet")
+    assert json.loads((review / "migration.json").read_text())[
+        "existing_rows_preserved"
+    ]
+    print("Migration rehearsal successful")
     assert int(command(portable, "--layout", input=b"<p>Offline layout</p>")) == 0
     print("Mobile Chromium passed")
     (dist / "metrics.json").write_text(json.dumps(stats, indent=2))

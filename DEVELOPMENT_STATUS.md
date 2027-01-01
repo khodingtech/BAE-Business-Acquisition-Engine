@@ -1,5 +1,6 @@
-# Development status · 0.9.2-rc.1 Desktop
+# Development status · 0.9.2-rc.2 Desktop
 
+RC2 removes the affected image dependency. No customer migration is required for the current founder installation. Physical Lenovo verification, independent disconnected use, permitted live validation and explicit production approval remain open. Earlier milestone entries below are historical.
 ## Desktop Edition
 
 Windows packaging candidate. Schema 009, Capital, authentication, eligibility checks and the single worker architecture are retained. No production acceptance. See WINDOWS.md, desktop CI and the attached evidence for the tested environment.

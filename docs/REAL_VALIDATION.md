@@ -31,3 +31,7 @@ The three candidates above remain unverified. No live workflow was run. After th
 ## Genesis status
 
 VAL-02 remains blocked. The founder supplied names but no independently corroborated identities, approved primary sources or explicit website target permissions. No customer records or communications were generated. Use the above steps only after obtaining that evidence. In CRM confirm the existing opportunity and assignment before preparing drafts. Keep the dry-run log and separate permission to execute with a one-record limit. Stop before delivery, acceptance, billing or any contact.
+
+## RC2 controlled pilot
+
+One founder-confirmed identity was used only in a temporary database. Network connections were prohibited in the local dry run. The first import saved one candidate, the second was identified as a duplicate, and the 13-step acquisition plan returned Unassessed and ineligible. No job, audit, document, payment or live CRM record was created. No business was contacted. The public site terms restricted technology-assisted information gathering even though robots.txt allowed access. Automated review stopped at policy review. Do not schedule that site without express permission covering the restriction. No opportunity or service recommendation can be inferred from a blocked audit. Use an explicitly authorised target or independently supplied evidence for the remaining pilot.
