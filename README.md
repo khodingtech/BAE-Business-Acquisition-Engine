@@ -2,7 +2,7 @@
   <img src="docs/brand/engine.png" width="144" height="144" alt="Business Acquisition Engine logo">
 </p>
 
-<h1 align="center">Business Acquisition Engine</h1>
+<h1 align="center">BEA — Business Acquisition Engine</h1>
 
 <p align="center">
   <strong>From first lead to verified payment.</strong><br>
@@ -16,15 +16,15 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/khodingtech/business-acquisition-engine/actions/workflows/test.yml"><img alt="Windows verification on main" src="https://github.com/khodingtech/business-acquisition-engine/actions/workflows/test.yml/badge.svg?branch=main"></a>
-  <a href="https://github.com/khodingtech/business-acquisition-engine/actions/workflows/desktop.yml"><img alt="Desktop packaging and launch tests" src="https://github.com/khodingtech/business-acquisition-engine/actions/workflows/desktop.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/khodingtech/BEA-Business-Acquisition-Engine/actions/workflows/test.yml"><img alt="Windows verification on main" src="https://github.com/khodingtech/BEA-Business-Acquisition-Engine/actions/workflows/test.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/khodingtech/BEA-Business-Acquisition-Engine/actions/workflows/desktop.yml"><img alt="Desktop packaging and launch tests" src="https://github.com/khodingtech/BEA-Business-Acquisition-Engine/actions/workflows/desktop.yml/badge.svg?branch=main"></a>
 </p>
 
 <p align="center">
   <a href="WINDOWS.md"><strong>Windows desktop</strong></a> · <a href="QUICK_START.md">Source setup</a> ·
   <a href="USER_GUIDE.md">User guide</a> ·
   <a href="CHANGELOG.md">Release notes</a> ·
-  <a href="SECURITY.md">Security</a>
+  <a href="SECURITY.md">Security</a> · <a href="LICENSE">Proprietary license</a>
 </p>
 
 Business Acquisition Engine is a local CRM for small agencies. Research a business, turn verified findings into a proposal, and track the invoice and payment in South African rand. The customer record stays on your Windows PC.
@@ -54,7 +54,7 @@ No subscription, hosted database or AI key is required. Desktop bundles its runt
 
 ## Get started
 
-For a terminal-free installation, open [GitHub prereleases](https://github.com/khodingtech/business-acquisition-engine/releases) and select **BAE-Setup.exe** or extract **BAE-Portable.zip** and run **BAE.exe**. See the [desktop guide](WINDOWS.md) for verification, protected data storage and troubleshooting. Only use a build with passing [desktop verification](https://github.com/khodingtech/business-acquisition-engine/actions/workflows/desktop.yml). For an existing installation, [back up the database](RECOVERY_GUIDE.md) before upgrading. The default database is stored in <code>data/local.db</code>.
+For a terminal-free installation, open [GitHub prereleases](https://github.com/khodingtech/BEA-Business-Acquisition-Engine/releases) and select **BAE-Setup.exe** or extract **BAE-Portable.zip** and run **BAE.exe**. See the [desktop guide](WINDOWS.md) for verification, protected data storage and troubleshooting. Only use a build with passing [desktop verification](https://github.com/khodingtech/BEA-Business-Acquisition-Engine/actions/workflows/desktop.yml). For an existing installation, [back up the database](RECOVERY_GUIDE.md) before upgrading. The default database is stored in <code>data/local.db</code>.
 
 [Founder acceptance](FOUNDER_ACCEPTANCE.md) · [Testing](TESTING.md) · [Privacy](PRIVACY.md) · [Architecture](ARCHITECTURE.md) · [Known limitations](LIMITATIONS.md)
 
