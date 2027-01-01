@@ -65,7 +65,7 @@ jobs:
           retention-days: 7
           if-no-files-found: error
   prerelease:
-    if: github.repository == 'khodingtech/business-acquisition-engine' && github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[ship v0.9.2-rc.2]')
+    if: github.repository == 'khodingtech/BAE-Business-Acquisition-Engine' && github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[ship v0.9.2-rc.2]')
     needs: package
     runs-on: ubuntu-latest
     timeout-minutes: 10
